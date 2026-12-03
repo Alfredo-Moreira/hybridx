@@ -8,7 +8,7 @@
 ## Each service spells out its settings (no YAML anchors), so the UGOS UI applies all of them.
 services:
   hybridx-app:
-    image: 192.168.4.29:5000/hybridx:v0.1.0
+    image: 192.168.4.29:5000/hybridx:0.1.0
     platform: linux/arm64
     container_name: hybridx-app
     restart: unless-stopped
@@ -31,7 +31,7 @@ services:
       - nas-bridge
 
   hybridx-mcp:
-    image: 192.168.4.29:5000/hybridx:v0.1.0
+    image: 192.168.4.29:5000/hybridx:0.1.0
     platform: linux/arm64
     container_name: hybridx-mcp
     restart: unless-stopped
