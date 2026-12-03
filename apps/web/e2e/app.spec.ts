@@ -55,7 +55,7 @@ test('check in, start the suggested session, log a set, finish and see it in his
   const start = page.getByRole('button', { name: 'Start session' });
   if (await start.isVisible()) await start.click();
   else await page.getByRole('button', { name: 'Log something else' }).click();
-  await expect(page.getByRole('button', { name: 'Finish' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Finish', exact: true })).toBeVisible();
 
   await page.getByRole('button', { name: '+ Add exercise' }).click();
   await page.getByLabel('Search exercises').fill('goblet squat');
@@ -70,7 +70,7 @@ test('check in, start the suggested session, log a set, finish and see it in his
   await expect(page.getByRole('timer')).toBeVisible();
   await axe(page);
 
-  await page.getByRole('button', { name: 'Finish' }).click();
+  await page.getByRole('button', { name: 'Finish', exact: true }).click();
   await page
     .getByRole('radiogroup', { name: 'Session RPE' })
     .getByRole('radio', { name: '7' })
@@ -93,7 +93,7 @@ test('check in, start the suggested session, log a set, finish and see it in his
 test('a workout logged offline is kept and syncs when back online', async ({ page, context }) => {
   await login(page);
   await page.goto('/log?empty=1');
-  await expect(page.getByRole('button', { name: 'Finish' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Finish', exact: true })).toBeVisible();
   await page.getByRole('button', { name: '+ Add exercise' }).click();
   await page.getByLabel('Search exercises').fill('plank');
   await page
@@ -103,7 +103,7 @@ test('a workout logged offline is kept and syncs when back online', async ({ pag
   await context.setOffline(true);
   await page.getByLabel('Time (m:ss)').last().fill('1:30');
   await page.getByLabel('Mark set done').last().click();
-  await page.getByRole('button', { name: 'Finish' }).click();
+  await page.getByRole('button', { name: 'Finish', exact: true }).click();
   await page
     .getByRole('radiogroup', { name: 'Session RPE' })
     .getByRole('radio', { name: '4' })
@@ -269,7 +269,7 @@ test('an assistant review: open from Today, accept with a reply, dismiss, and it
 test('weigh-in is reachable during a workout', async ({ page }) => {
   await login(page);
   await page.goto('/log?empty=1');
-  await expect(page.getByRole('button', { name: 'Finish' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Finish', exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Weigh-in' })).toBeVisible();
   await page.getByRole('textbox', { name: 'Bodyweight in kg' }).fill('80.9');
   await page.getByRole('button', { name: /^(Save|Update)$/ }).click();
