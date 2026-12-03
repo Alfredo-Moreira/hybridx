@@ -43,7 +43,6 @@ case "$(env_value PUBLIC_ORIGIN)" in
   *) fail "set PUBLIC_ORIGIN to the https:// address of the app (e.g. https://hybridx.moreiralabs.org)" ;;
 esac
 
-[ -n "$(env_value MCP_USER)" ] || fail "set MCP_USER to the owner's username"
 
 VERSION="$(tr -d '[:space:]' < "${ROOT}/VERSION")"
 TAG="${1:-${VERSION}}"

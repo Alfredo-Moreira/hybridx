@@ -6,14 +6,14 @@ hybridx exposes its data and its rule engine to **any MCP client** (Claude Deskt
 
 ## Transport and auth
 
-|              |                                                                                                                                         |
-| ------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
-| Transport    | Streamable HTTP, stateless (no server-side MCP session), path `/mcp`                                                                    |
-| Port         | `8770`, published on the NAS LAN only; never routed through Cloudflare or Zoraxy                                                        |
-| Auth         | `Authorization: Bearer <MCP_AUTH_TOKEN>` (≥ 32 chars), compared in constant time. Missing or wrong token → 401, before any MCP handling |
-| Origin check | Requests with an `Origin` header not in `MCP_ALLOWED_ORIGINS` are rejected (DNS-rebinding defence)                                      |
-| Rate limit   | 120 requests/min per IP                                                                                                                 |
-| Acting user  | The single user (`MCP_USER` username)                                                                                                   |
+|              |                                                                                                                                                                                                                       |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Transport    | Streamable HTTP, stateless (no server-side MCP session), path `/mcp`                                                                                                                                                  |
+| Port         | `8770`, published on the NAS LAN only; never routed through Cloudflare or Zoraxy                                                                                                                                      |
+| Auth         | `Authorization: Bearer <MCP_AUTH_TOKEN>` (≥ 32 chars), compared in constant time. Missing or wrong token → 401, before any MCP handling                                                                               |
+| Origin check | Requests with an `Origin` header not in `MCP_ALLOWED_ORIGINS` are rejected (DNS-rebinding defence)                                                                                                                    |
+| Rate limit   | 120 requests/min per IP                                                                                                                                                                                               |
+| Acting user  | The single owner account, whatever its username. The token is the MCP server's own credential: it never uses the owner's username or password. Until exactly one account exists, the server waits and does not listen |
 
 Client setup:
 

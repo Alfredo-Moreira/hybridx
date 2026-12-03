@@ -34,3 +34,9 @@ export async function findUserByUsername(db: Db, username: string) {
   const [row] = await db.select().from(users).where(eq(users.username, username));
   return row ?? null;
 }
+
+/** The owner account (ADR-0005): the only row in `users`. Null when there are none or several. */
+export async function findOwner(db: Db) {
+  const rows = await db.select().from(users).limit(2);
+  return rows.length === 1 ? rows[0]! : null;
+}

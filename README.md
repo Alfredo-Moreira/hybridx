@@ -41,7 +41,7 @@ docs/                        research, product, architecture, ADRs, security, op
 ```bash
 pnpm install
 pnpm db:up && pnpm db:migrate && pnpm db:seed
-pnpm --filter @hybridx/api user:create me
+pnpm --filter @hybridx/api user:create <your-username>   # prompts for a password
 pnpm dev            # http://localhost:5173
 ```
 

@@ -19,7 +19,7 @@ cp .env.example .env               # local dev settings (safe defaults)
 pnpm db:up                         # Postgres 16 on localhost:5433
 pnpm db:migrate
 pnpm db:seed                       # ~890 exercises
-pnpm --filter @hybridx/api user:create me   # prompts for a password
+pnpm --filter @hybridx/api user:create <your-username>   # prompts for a password
 pnpm dev                           # api :3090, web :5173 (proxies /api)
 pnpm dev:mcp                       # MCP :8770 (token from .env)
 ```

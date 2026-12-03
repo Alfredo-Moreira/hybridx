@@ -74,6 +74,9 @@ export async function deleteSession(db: Db, token: string): Promise<void> {
 }
 
 export async function createUser(db: Db, username: string, password: string): Promise<string> {
+  // Same rule as the login form, so the account can always sign in.
+  if (username !== username.trim() || username.length < 1 || username.length > 64)
+    throw new Error('Username must be 1–64 characters with no leading or trailing spaces');
   if (password.length < 12) throw new Error('Password must be at least 12 characters');
   const id = uuidv7();
   await db.insert(users).values({ id, username, passwordHash: await hashPassword(password) });

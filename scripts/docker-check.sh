@@ -30,7 +30,7 @@ for _ in $(seq 1 30); do docker exec hx-check-db pg_isready -U hybridx -d hybrid
 
 COMMON=(--network "${NET}" --read-only --tmpfs /tmp:size=16m --cap-drop ALL --security-opt no-new-privileges:true
   -e DATABASE_URL=postgresql://hybridx:check@hx-check-db:5432/hybridx -e PUBLIC_ORIGIN=https://hybridx.example.test
-  -e MCP_AUTH_TOKEN="${TOKEN}" -e MCP_USER=checker)
+  -e MCP_AUTH_TOKEN="${TOKEN}")
 # The photo folder stands in for the NAS bind mount: owned by the node user, mode 700.
 docker run -d --name hx-check-app "${COMMON[@]}" --tmpfs /data/photos:uid=1000,gid=1000,mode=700 \
   -p 127.0.0.1:13090:3090 "${IMAGE}" >/dev/null

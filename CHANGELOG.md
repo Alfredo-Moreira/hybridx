@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### Changed
+
+- The MCP server no longer takes `MCP_USER`: it authenticates only with its own token and acts on the single owner account, whatever you name it. It waits for that account on a first deploy instead of exiting.
+- Deployment and runbook: the owner-account commands use the image's real path (`api/cli.js`) and load `/app/.env`.
+
 ### Added
 
 - Brand identity "Night session" (`docs/brand/identity.md`): dark-only tokens, x glyph, wordmark, PWA and maskable icons, CVD-validated chart colours. Made with the `brand-ideation` and `brand-identity` skills.

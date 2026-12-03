@@ -15,7 +15,6 @@ const schema = z.object({
         .map((x) => x.trim())
         .filter(Boolean),
     ),
-  MCP_USER: z.string().min(1),
   MCP_RATE_LIMIT_PER_MIN: z.coerce.number().int().min(1).default(120),
   APP_VERSION: z.string().default('dev'),
 });

@@ -60,7 +60,6 @@ describe.skipIf(!available)('MCP server (integration)', () => {
     const config = loadMcpConfig({
       DATABASE_URL: 'postgresql://unused',
       MCP_AUTH_TOKEN: TOKEN,
-      MCP_USER: 'me',
       MCP_ALLOWED_ORIGINS: 'http://allowed.test',
     });
     server = buildMcpHttpServer(config, ctx);
