@@ -16,5 +16,6 @@ Each significant technical decision is recorded as an ADR in [MADR](https://adr.
 | [0010](0010-progress-photo-storage.md)                | Store progress photos on a private NAS volume behind the API      | Accepted | 2026-12-02 |
 | [0011](0011-assistant-reviews.md)                     | Assistant reviews as stored records with an athlete feedback loop | Accepted | 2026-12-02 |
 | [0012](0012-population-norms.md)                      | Population comparison from published norms, by age ±3 years       | Accepted | 2026-12-02 |
+| [0013](0013-android-samsung-first.md)                 | Android first: Samsung Galaxy phones, Chrome and Samsung Internet | Accepted | 2026-12-03 |
 
 New ADRs start from the [template](template.md).

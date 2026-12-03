@@ -289,6 +289,13 @@ describe('planWeek and validatePlan', () => {
     expect(plan.days[1]!.rules.map((r) => r.id)).toContain('PREFER-ERG-ON-LEG-DAY');
   });
 
+  it('a week that starts mid-template still sees the heavy-legs day before it', () => {
+    // Tuesday start: Monday (lower heavy) is in the previous block week, not this one.
+    const plan = planWeek(snapshot(), addDays(MON, 1), 1);
+    expect(plan.days[0]!.sessionType).toBe('intervals');
+    expect(plan.days[0]!.rules.map((r) => r.id)).toContain('PREFER-ERG-ON-LEG-DAY');
+  });
+
   it('week 4 is a deload', () => {
     const plan = planWeek(snapshot(), MON, 3);
     expect(plan.deload).toBe(true);

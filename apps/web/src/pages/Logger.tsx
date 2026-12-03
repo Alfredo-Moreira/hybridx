@@ -13,6 +13,7 @@ import type { ReactNode } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { SET_TYPES_UI, SetRow } from '../components/SetRow.tsx';
 import { BlockClock, RestTimer, readRestEnd, writeRestEnd } from '../components/timers.tsx';
+import { useWakeLock } from '../lib/device.ts';
 import { WeighInCard } from '../components/WeighIn.tsx';
 import { Button, Card, Field, PageTitle, Segmented, Sheet, inputClass } from '../components/ui.tsx';
 import { api } from '../lib/api.ts';
@@ -327,6 +328,8 @@ export function Logger() {
   });
   const units = settings.data?.unitSystem ?? 'metric';
   const barKg = settings.data?.training.barKg ?? 20;
+  // Screen stays on while a workout is open, so the rest timer keeps counting and can buzz.
+  useWakeLock(doc != null && !doc.endedAt);
 
   useEffect(() => {
     void (async () => {

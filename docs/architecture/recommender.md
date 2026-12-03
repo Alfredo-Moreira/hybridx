@@ -58,6 +58,8 @@ The first entry is the first training day after the rest day; `long` is placed o
 
 Templates satisfy `WEEK-HARD-LEGS-MAX2` and `WEEK-NO-B2B-HARD-LEGS` by construction. Unit tests check every template.
 
+A plan block can start on any weekday ([Plan tab](../product/features/recommender.md#plan-tab)). Each day takes its weekday's session, and each block week runs from the start weekday. `planWeek` takes the leg load of the day before the week from the template (the previous week's, with its deload applied), so `PREFER-ERG-ON-LEG-DAY` still fires when heavy legs fall on the last day of the previous block week.
+
 ## Rules
 
 Each rule has a stable ID, which shows up in the UI "Why" panel and in MCP responses.

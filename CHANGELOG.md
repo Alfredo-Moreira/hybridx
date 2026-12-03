@@ -6,6 +6,9 @@
 
 ### Changed
 
+- Android first (ADR-0013): e2e runs as a Samsung Galaxy S24 (360 px); the screen stays on during a workout; Install card on Today and Settings (Chrome and Samsung Internet); `color-scheme: dark` for Samsung Internet's dark mode; HEIC photos are refused with the Samsung Camera setting to change; roadmap targets Samsung Health via Health Connect.
+- Plan tab: pick the block's first day from a calendar (today to 12 weeks ahead, with Today, Tomorrow and Next Monday quick picks). The calendar shades the 4 weeks and the deload week. It used to always start next Monday.
+- Recommender: a week that starts mid-template now sees the heavy-legs day before it, so intervals the next day still move to an erg (`PREFER-ERG-ON-LEG-DAY`).
 - The MCP server no longer takes `MCP_USER`: it authenticates only with its own token and acts on the single owner account, whatever you name it. It waits for that account on a first deploy instead of exiting.
 - Deployment and runbook: the owner-account commands use the image's real path (`api/cli.js`) and load `/app/.env`.
 

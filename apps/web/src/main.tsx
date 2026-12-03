@@ -10,6 +10,8 @@ import { createRoot } from 'react-dom/client';
 import { RouterProvider } from 'react-router';
 import { router } from './App.tsx';
 import { ApiError } from './lib/api.ts';
+// Registers the install-prompt listener before the browser fires it.
+import './lib/device.ts';
 
 const queryClient = new QueryClient({
   defaultOptions: {

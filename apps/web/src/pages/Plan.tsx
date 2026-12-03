@@ -1,5 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { addDays, daysBetween, startOfWeek } from '@hybridx/domain';
+import { useState } from 'react';
+import { StartDateCalendar } from '../components/calendar.tsx';
 import { PlanPhotos } from '../components/photos.tsx';
 import { BlockList } from '../components/session.tsx';
 import { Button, Card, ErrorNote, PageTitle } from '../components/ui.tsx';
@@ -30,6 +32,10 @@ interface Week {
   sub: string;
   days: PlanDay[];
 }
+
+const BLOCK_WEEKS = 4;
+/** How far ahead a block can start. */
+const MAX_LEAD_DAYS = 84;
 
 const SOURCE = {
   rules: 'Built from your settings',
@@ -108,15 +114,24 @@ export function Plan() {
     queryKey: ['suggestion-week', startOfWeek(today)],
     queryFn: () => api<WeekPlan>('/api/suggestions/week'),
   });
+  const nextMonday = addDays(startOfWeek(today), 7);
+  const [start, setStart] = useState(nextMonday);
   const create = useMutation({
     mutationFn: () =>
       api('/api/plans/generate', {
         method: 'POST',
-        body: { startDate: addDays(startOfWeek(today), 7), weeks: 4 },
+        body: { startDate: start, weeks: BLOCK_WEEKS },
       }),
     onSuccess: () => qc.invalidateQueries(),
   });
   const units = settings.data?.unitSystem ?? 'metric';
+  const deloadEvery = settings.data?.training.deloadEvery ?? 4;
+  const end = addDays(start, BLOCK_WEEKS * 7 - 1);
+  const quickPicks = [
+    { label: 'Today', day: today },
+    { label: 'Tomorrow', day: addDays(today, 1) },
+    { label: 'Next Monday', day: nextMonday },
+  ];
   const p = plan.data;
 
   const weeks: Week[] = [];
@@ -185,8 +200,43 @@ export function Plan() {
         <Card className="space-y-3">
           <h2 className="font-semibold">{p ? 'Rebuild the block' : 'Build a 4-week block'}</h2>
           <p className="text-sm text-ink-2">
-            Starts next Monday: 3 build weeks and a deload. It uses your current settings and
-            replaces the current plan. Your log is never changed.
+            Pick the first day. Each day gets its weekday's session from your template, so a block
+            that starts on a Wednesday opens with Wednesday's session. It uses your current settings
+            and replaces the current plan. Your log is never changed.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {quickPicks.map((q) => (
+              <button
+                key={q.label}
+                type="button"
+                aria-pressed={start === q.day}
+                onClick={() => setStart(q.day)}
+                className={`min-h-10 rounded-full px-3 text-sm font-semibold ${
+                  start === q.day ? 'bg-ink text-bg' : 'bg-surface-2 text-ink-2'
+                }`}
+              >
+                {q.label}
+              </button>
+            ))}
+          </div>
+          <StartDateCalendar
+            value={start}
+            onChange={setStart}
+            min={today}
+            max={addDays(today, MAX_LEAD_DAYS)}
+            today={today}
+            weeks={BLOCK_WEEKS}
+            deloadEvery={deloadEvery}
+          />
+          <p className="text-sm" aria-live="polite">
+            <span className="font-semibold">
+              {fmtDay(start)} to {fmtDay(end)}
+            </span>
+            <span className="text-ink-2">
+              {deloadEvery <= BLOCK_WEEKS
+                ? `. Week ${deloadEvery} is a deload.`
+                : '. No deload in this block.'}
+            </span>
           </p>
           <ErrorNote error={create.error} />
           <Button

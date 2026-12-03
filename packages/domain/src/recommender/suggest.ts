@@ -389,7 +389,13 @@ export function planWeek(snap: TrainingSnapshot, weekStart: LocalDate, weekIndex
   const deload = (weekIndex + 1) % snap.settings.deloadEvery === 0;
   const template = weekTemplate(snap.settings, weekIndex);
   const days: Suggestion[] = [];
-  let prevHardLegs = false;
+  // A block can start on any weekday, so the day before this week may be a heavy-legs day.
+  const dayBefore = addDays(weekStart, -1);
+  const prevWeek = Math.max(0, weekIndex - 1);
+  let before = weekTemplate(snap.settings, prevWeek)[weekdayOf(dayBefore)];
+  if (weekIndex > 0 && (prevWeek + 1) % snap.settings.deloadEvery === 0 && HARD_AEROBIC.has(before))
+    before = 'zone2';
+  let prevHardLegs = loadsLegsHard(before, false);
   for (let i = 0; i < 7; i++) {
     const date = addDays(weekStart, i);
     let type = template[weekdayOf(date)];

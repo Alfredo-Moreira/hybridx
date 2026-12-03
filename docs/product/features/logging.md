@@ -43,7 +43,7 @@ Every set can also have: `set_type` (warmup | working | drop | failure), `rpe` (
 ## UX rules
 
 - **PREVIOUS column:** shows the matching set from the last workout with this exercise. Tapping it copies the values into the current set.
-- **Rest timer:** starts when a working set is ticked off; not after warm-ups or drop sets. Duration defaults per exercise (compound lifts 180 s, accessories 90 s, conditioning 0) and can be changed. It's based on the wall clock (a stored end timestamp), so it survives the phone locking. It vibrates at zero if the device supports it.
+- **Rest timer:** starts when a working set is ticked off; not after warm-ups or drop sets. Duration defaults per exercise (compound lifts 180 s, accessories 90 s, conditioning 0) and can be changed. It's based on the wall clock (a stored end timestamp), so it survives the phone locking. It vibrates at zero if the device supports it (Android does). While a workout is open the screen stays on (screen wake lock), because Android pauses timers and vibration when the screen is off ([ADR-0013](../../architecture/decisions/0013-android-samsung-first.md)).
 - **Plate calculator:** for barbell exercises (bar 20 kg by default, configurable; plates 25/20/15/10/5/2.5/1.25).
 - **Warm-up generator:** for the first heavy compound lift, 40/60/80% × 5/3/1 of the working weight.
 - **Undo:** a snackbar for 5 s after deleting a set or block.

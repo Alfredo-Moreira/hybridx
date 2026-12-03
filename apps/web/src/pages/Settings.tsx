@@ -3,6 +3,7 @@ import { EQUIPMENT, WEEKDAYS } from '@hybridx/shared';
 import type { TrainingSettings, UserSettings } from '@hybridx/shared';
 import { useState } from 'react';
 import { Link } from 'react-router';
+import { InstallCard } from '../components/install.tsx';
 import {
   Button,
   Card,
@@ -173,6 +174,8 @@ function SettingsForm({ initial }: { initial: UserSettings }) {
           tab.
         </p>
       </Card>
+
+      <InstallCard />
 
       <Card className="space-y-2">
         <h2 className="font-semibold">Your data</h2>

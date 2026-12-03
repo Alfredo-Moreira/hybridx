@@ -6,7 +6,7 @@
 timeline
     title hybridx roadmap
     MVP : Strength + conditioning logging : Readiness check-in : Rule-based recommender : Analytics : MCP server : NAS deploy
-    Phase 2 : FIT/GPX file import : Apple Health / Health Connect export bridge : Intervals.icu wellness sync : Passkeys
+    Phase 2 : FIT/GPX file import : Samsung Health via Health Connect : Intervals.icu wellness sync : Passkeys
     Phase 3 : HYROX race-plan builder and pacing : Benchmark re-test scheduler : Program templates library : Exercise media
     Later : Multi-user : Public free hosting
 ```
@@ -14,7 +14,7 @@ timeline
 ## Phase 2: data in
 
 - **FIT/GPX import:** upload Garmin or Coros files and map them to steady or interval blocks. Garmin's FIT SDK licence allows this.
-- **Apple Health / Health Connect:** through an export file or a companion shortcut. A native app isn't planned.
+- **Samsung Health via Health Connect:** resting HR, HRV, sleep, weight, VO2max and Galaxy Watch workouts. A PWA can't read Health Connect, so this needs a small companion (an Android app or an automation app posting to the API) or Samsung Health's data export ([ADR-0013](../architecture/decisions/0013-android-samsung-first.md)). Needs its own ADR.
 - **Intervals.icu:** HRV, resting HR and sleep over its open API, feeding readiness.
 - **Passkeys (WebAuthn)** in place of the password.
 - **Not the Strava API:** its terms forbid using its data with AI ([research](../research/fitness-apps.md#integrations-for-later)).

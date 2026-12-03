@@ -132,8 +132,20 @@ test('the plan tab shows this week and a 4-week block after building one', async
   await expect(page.getByRole('heading', { name: 'Plan', level: 1 })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'This week' })).toBeVisible();
 
+  // Start on a Wednesday: from the default (next Monday), two days right in the calendar.
+  await page.getByRole('button', { name: 'Next Monday' }).click();
+  const calendar = page.getByRole('table');
+  await calendar.locator('button[tabindex="0"]').focus();
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('Enter');
+  await expect(calendar.getByRole('button', { pressed: true })).toHaveAccessibleName(/^Wednesday/);
+  await expect(page.getByText(/^Wed, .+ to Tue, /)).toBeVisible();
+  await axe(page);
+
   const build = page.getByRole('button', { name: /Create 4-week plan|Rebuild plan/ });
   await build.click();
+  await expect(page.getByText(/4-week block from Wed/)).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Week 4 · deload' })).toBeVisible();
   for (const w of ['Week 1', 'Week 2', 'Week 3']) {
     await expect(page.getByRole('heading', { name: w, exact: true })).toBeVisible();
@@ -227,6 +239,31 @@ test('before photos for the plan: take, view privately, delete', async ({ page }
   await page.getByRole('button', { name: 'Delete', exact: true }).click();
   await page.getByRole('button', { name: 'Delete for good' }).click();
   await expect(page.getByRole('button', { name: 'Take before front photo' })).toBeVisible();
+
+  // A HEIC photo (Samsung "High efficiency pictures") is refused with the fix, nothing uploaded.
+  // Synthetic: just the 12-byte HEIC file-type header and padding.
+  const heic = Buffer.concat([
+    Buffer.from([0, 0, 0, 24]),
+    Buffer.from('ftypheic', 'ascii'),
+    Buffer.alloc(64),
+  ]);
+  const chooser2 = page.waitForEvent('filechooser');
+  await page.getByRole('button', { name: 'Take before side photo' }).click();
+  await (await chooser2).setFiles({ name: 'side.heic', mimeType: '', buffer: heic });
+  await expect(page.getByRole('alert')).toContainText('High efficiency pictures off');
+  await expect(page.getByRole('button', { name: 'Take before side photo' })).toBeVisible();
+});
+
+test('settings explain how to install the app on Android', async ({ page }) => {
+  await login(page);
+  await page.goto('/settings');
+  const card = page.locator('section', {
+    has: page.getByRole('heading', { name: 'Install the app' }),
+  });
+  await expect(card).toBeVisible();
+  // Headless Chromium never fires beforeinstallprompt, so the Chrome menu path is shown.
+  await expect(card).toContainText('Add to home screen');
+  await axe(page);
 });
 
 test('an assistant review: open from Today, accept with a reply, dismiss, and it persists', async ({

@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { Glyph } from '../components/Brand.tsx';
+import { InstallBanner } from '../components/install.tsx';
 import { NewReviewCard } from '../components/reviews.tsx';
 import { BlockList } from '../components/session.tsx';
 import { Button, Card, ErrorNote, Field, Segmented, inputClass } from '../components/ui.tsx';
@@ -259,6 +260,7 @@ export function Today() {
         </Card>
       )}
 
+      <InstallBanner />
       <ReadinessCheck day={day} />
       <NewReviewCard />
       <Drafts />

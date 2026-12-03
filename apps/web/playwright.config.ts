@@ -15,7 +15,8 @@ export default defineConfig({
   reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
   globalSetup: './e2e/global-setup.ts',
   use: { baseURL: 'http://127.0.0.1:3091', trace: 'retain-on-failure' },
-  projects: [{ name: 'mobile', use: { ...devices['Pixel 7'] } }],
+  // Samsung Galaxy S24: Chromium at 360 px, the narrowest current Galaxy width (ADR-0013).
+  projects: [{ name: 'mobile', use: { ...devices['Galaxy S24'] } }],
   webServer: {
     command: 'pnpm --filter @hybridx/api exec tsx src/main.ts',
     url: 'http://127.0.0.1:3091/api/health',

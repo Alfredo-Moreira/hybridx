@@ -41,6 +41,7 @@ packages/shared zod schemas + types shared by web, api and mcp
 - **Security:** no secrets in git; MCP token compared in constant time; never route MCP through the tunnel; zod at every boundary.
 - **Health data:** no real personal training data in tests, fixtures or screenshots.
 - **Progress photos** stay behind the API (ADR-0010): never over MCP, never in exports or the service-worker cache, metadata stripped. Test images are synthetic.
+- **Android first (ADR-0013):** Samsung Galaxy, Chrome and Samsung Internet. Layouts fit 360 px; e2e runs as a Galaxy S24.
 - **Brand:** dark only; use the tokens, never raw hex in components; text on a filled accent is `text-bg`.
 - Don't commit or push unless asked.
 
