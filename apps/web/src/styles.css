@@ -1,0 +1,82 @@
+@import 'tailwindcss';
+
+/*
+ * Brand: "Night session" (docs/brand/identity.md). Dark is the brand; there is no light theme.
+ * Engines wear two colours: strength = ember, endurance = glacier; conditioning/HYROX = volt.
+ * Mint and danger are status colours. Chart marks use the --chart-* steps (CVD-validated).
+ */
+:root {
+  --bg: #0a0b0d;
+  --surface: #14161a;
+  --surface-2: #1d2026;
+  --line: #2b2f37;
+  --ink: #f1efe9;
+  --ink-2: #a9aeb8;
+  --ink-3: #8b919c;
+  --red: #ff5a2e;
+  --blue: #45b9f5;
+  --yellow: #d6f542;
+  --green: #3dd68c;
+  --danger: #ff5468;
+  --focus: #45b9f5;
+  --chart-ember: #c43b15;
+  --chart-glacier: #3890d2;
+  --chart-volt: #a29700;
+  --chart-ink: #f1efe9;
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-line: var(--line);
+  --color-red: var(--red);
+  --color-blue: var(--blue);
+  --color-yellow: var(--yellow);
+  --color-green: var(--green);
+  --color-danger: var(--danger);
+  --font-sans: 'Barlow', system-ui, sans-serif;
+  --font-display: 'Barlow Condensed', 'Barlow', system-ui, sans-serif;
+}
+
+@layer base {
+  html,
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior-y: none;
+  }
+
+  /* Numbers line up in set tables and timers. */
+  .num {
+    font-variant-numeric: tabular-nums;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+
+  input,
+  select,
+  textarea {
+    font: inherit;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

@@ -1,0 +1,65 @@
+## TO BE USED IN THE HOMELAB (NAS) ENVIRONMENT ONLY
+## Pulls the pre-built image and uses the Postgres already running on nas-bridge.
+##
+## Deploy: run deploy/homelab/build-and-push.sh on a machine on the home network, then paste
+## this file into the UGOS Docker UI (project "hybridx"). Nothing else goes on the NAS: settings
+## are baked into the image from deploy/homelab/.env (as /app/.env). Rebuild and push to change them.
+##
+## Each service spells out its settings (no YAML anchors), so the UGOS UI applies all of them.
+services:
+  hybridx-app:
+    image: 192.168.4.29:5000/hybridx:v0.1.0
+    platform: linux/arm64
+    container_name: hybridx-app
+    restart: unless-stopped
+    # No published ports: Zoraxy reaches http://hybridx-app:3090 on internal_public_apps.
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m
+    # Progress photos (ADR-0010): the only writable path. Owned by 1000:1000 (the node user), mode 700.
+    # Never mounted into hybridx-mcp.
+    volumes:
+      - /volume1/docker/hybridx/photos:/data/photos
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 256m
+    pids_limit: 128
+    networks:
+      - internal_public_apps
+      - nas-bridge
+
+  hybridx-mcp:
+    image: 192.168.4.29:5000/hybridx:v0.1.0
+    platform: linux/arm64
+    container_name: hybridx-mcp
+    restart: unless-stopped
+    command: ['node', '--enable-source-maps', '--env-file-if-exists=/app/.env', 'mcp/main.js']
+    # LAN only. Never route this through Zoraxy or Cloudflare (ADR-0004).
+    ports:
+      - '8770:8770'
+    healthcheck:
+      test: ['CMD-SHELL', 'wget -qO- http://127.0.0.1:8770/healthz >/dev/null || exit 1']
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    depends_on:
+      - hybridx-app
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 192m
+    pids_limit: 64
+    networks:
+      - nas-bridge
+
+networks:
+  internal_public_apps:
+    external: true
+  nas-bridge:
+    external: true

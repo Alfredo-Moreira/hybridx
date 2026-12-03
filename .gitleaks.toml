@@ -1,0 +1,6 @@
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Dev-only placeholders (local Postgres in docker-compose.dev.yml, test tokens)"
+regexes = ['''hybridx-dev''', '''dev-token-change-me''', '''e2e-password-123''', '''check-password-123''']

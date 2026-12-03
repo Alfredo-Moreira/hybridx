@@ -1,0 +1,22 @@
+# Local development only: Postgres 16 to match the NAS. Port 5433 avoids clashing
+# with a Postgres already running on the Mac.
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: hybridx
+      POSTGRES_PASSWORD: hybridx-dev
+      POSTGRES_DB: hybridx
+    ports:
+      - '127.0.0.1:5433:5432'
+    volumes:
+      - hybridx-dev-db:/var/lib/postgresql/data
+      - ./deploy/dev/initdb:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U hybridx -d hybridx']
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  hybridx-dev-db:

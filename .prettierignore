@@ -1,0 +1,7 @@
+pnpm-lock.yaml
+dist/
+coverage/
+playwright-report/
+.claude/skills/
+packages/db/seed/exercises.json
+packages/db/migrations/
