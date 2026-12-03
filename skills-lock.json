@@ -1,0 +1,195 @@
+{
+  "skills": {
+    "accessibility": {
+      "commit": "afa8da942115f2961fdbfa80807ea0b232ff6c00",
+      "computedHash": "c668809f5df57feb87cc06f1bc37fb340d1d92e26bacb6edbeab9258d22e76a5",
+      "installMode": "copy",
+      "skillPath": "skills/accessibility/SKILL.md",
+      "source": "addyosmani/web-quality-skills",
+      "sourceType": "github"
+    },
+    "architecture-patterns": {
+      "commit": "e66c24f24d475dff3d34cc3042038b4003ced44e",
+      "computedHash": "bfd02e3b52c08838d3a93ac17def96318a41a00f77798f162bfb78669d38e713",
+      "installMode": "copy",
+      "skillPath": "plugins/backend-development/skills/architecture-patterns/SKILL.md",
+      "source": "wshobson/agents",
+      "sourceType": "github"
+    },
+    "brand-ideation": {
+      "commit": "9d281db6e7a5c4a0084ba89c91633a07f5f7e42b",
+      "computedHash": "0bd02ec3bfbe009b2dc05ce2894866de0e4ce72744de8f6e7f943ae88a504458",
+      "skillPath": "skills/brand-ideation/SKILL.md",
+      "source": "rampstackco/claude-skills",
+      "sourceType": "github"
+    },
+    "brand-identity": {
+      "commit": "9d281db6e7a5c4a0084ba89c91633a07f5f7e42b",
+      "computedHash": "1bcb500b1ae2099d2d6f397b163b97e2df3c2d09a0b4e4b0c2178475f3e2d4c1",
+      "skillPath": "skills/brand-identity/SKILL.md",
+      "source": "rampstackco/claude-skills",
+      "sourceType": "github"
+    },
+    "codebase-design": {
+      "commit": "fe3b143d813e0d9f0b22531e4e4c5f239745d643",
+      "computedHash": "d40f025dc1b0f2020663260f38f2bcb8d6ed3523afb11e5fda624b01238677e8",
+      "installMode": "copy",
+      "skillPath": "skills/engineering/codebase-design/SKILL.md",
+      "source": "mattpocock/skills",
+      "sourceType": "github"
+    },
+    "design-taste-frontend": {
+      "commit": "952435f63acece7d2fcb4b4d3c1786c1c43603e0",
+      "computedHash": "b10eab0a9684cd09cf34c31ef04a3bf530a5f4404422f9c520d42372d670c7fc",
+      "installMode": "copy",
+      "skillPath": "skills/taste-skill/SKILL.md",
+      "source": "Leonxlnx/taste-skill",
+      "sourceType": "github"
+    },
+    "doc-coauthoring": {
+      "commit": "6e83444ffacecd38b93d1be8381967de84a427f6",
+      "computedHash": "d32facc16a25b47a21a90e79c1e6c072d342a9e41b595b58b86f869ff33ccc26",
+      "installMode": "copy",
+      "skillPath": "skills/doc-coauthoring/SKILL.md",
+      "source": "anthropics/skills",
+      "sourceType": "github"
+    },
+    "domain-modeling": {
+      "commit": "fe3b143d813e0d9f0b22531e4e4c5f239745d643",
+      "computedHash": "ac7f5e4da794edf7939deeef09bce56c3e5d24de32d63c04eea2b8adb8b05880",
+      "installMode": "copy",
+      "skillPath": "skills/engineering/domain-modeling/SKILL.md",
+      "source": "mattpocock/skills",
+      "sourceType": "github"
+    },
+    "emil-design-eng": {
+      "commit": "f2a50de0df80919bea4a498af1c7d2b38bce5ebf",
+      "computedHash": "e1b377ccde1d32743d1d3f7d8626629deb8055c9114d180c184697928cc66cc6",
+      "installMode": "copy",
+      "skillPath": "skills/emil-design-eng/SKILL.md",
+      "source": "emilkowalski/skills",
+      "sourceType": "github"
+    },
+    "fastify-best-practices": {
+      "commit": "c75d70dbfbe991d8cec42aeda0b64ff14fbb9ac7",
+      "computedHash": "1e47aea2fa16ccb263e95202224d5d50cf7c782ddffa1fe1be40b98a2bd1e815",
+      "installMode": "copy",
+      "skillPath": "skills/fastify/SKILL.md",
+      "source": "mcollina/skills",
+      "sourceType": "github"
+    },
+    "find-skills": {
+      "commit": "e097e34892e30a76539f93a228a84a321321c2f7",
+      "computedHash": "7bc223e2aafbdbf6e50ea243ba6ef67fe432bb069ab439fea0390795dac0bf7f",
+      "installMode": "copy",
+      "skillPath": "skills/find-skills/SKILL.md",
+      "source": "vercel-labs/skills",
+      "sourceType": "github"
+    },
+    "frontend-design": {
+      "commit": "6e83444ffacecd38b93d1be8381967de84a427f6",
+      "computedHash": "83485963700bcf11d5bf78118facb301676b69d918fee2e45a95e7f1a2840f6c",
+      "installMode": "copy",
+      "skillPath": "skills/frontend-design/SKILL.md",
+      "source": "anthropics/skills",
+      "sourceType": "github"
+    },
+    "grill-me": {
+      "commit": "fe3b143d813e0d9f0b22531e4e4c5f239745d643",
+      "computedHash": "ab1acb9fbd9eaee03da254abb8a8de228d1e7a07475fe959da4a5eefa34ea4b9",
+      "installMode": "copy",
+      "skillPath": "skills/productivity/grill-me/SKILL.md",
+      "source": "mattpocock/skills",
+      "sourceType": "github"
+    },
+    "grilling": {
+      "commit": "fe3b143d813e0d9f0b22531e4e4c5f239745d643",
+      "computedHash": "485451958784497cd4c4dbea13cb5bbb579da58fac0d0e45f3bcb310fab68ac7",
+      "installMode": "copy",
+      "skillPath": "skills/productivity/grilling/SKILL.md",
+      "source": "mattpocock/skills",
+      "sourceType": "github"
+    },
+    "improve-codebase-architecture": {
+      "commit": "fe3b143d813e0d9f0b22531e4e4c5f239745d643",
+      "computedHash": "f0820b18426a7d9a6c823a890988ba0ac70bf0fd596d30d7ef07c88558728c23",
+      "installMode": "copy",
+      "skillPath": "skills/engineering/improve-codebase-architecture/SKILL.md",
+      "source": "mattpocock/skills",
+      "sourceType": "github"
+    },
+    "mcp-builder": {
+      "commit": "6e83444ffacecd38b93d1be8381967de84a427f6",
+      "computedHash": "5a699fa929d99d7e6b1ebe10f13bf960d9ad452b70bd0733efd5d1de9524e285",
+      "installMode": "copy",
+      "skillPath": "skills/mcp-builder/SKILL.md",
+      "source": "anthropics/skills",
+      "sourceType": "github"
+    },
+    "postgres-drizzle": {
+      "commit": "0eea7b060d12e3520556a73b15fbfa79480987d1",
+      "computedHash": "8be51fda7b10d594110f7ec6ec0dcd91c2ed19898ae50388df0f4dc8f5536929",
+      "installMode": "copy",
+      "skillPath": "skills/postgres-drizzle/SKILL.md",
+      "source": "ccheney/robust-skills",
+      "sourceType": "github"
+    },
+    "security-and-hardening": {
+      "commit": "e997ac5b9a74eab332d5e9793bb38a38c8cfdd74",
+      "computedHash": "208e6266166f4a97792a391487f8df528c6a02ad70a0a86ada699836b2a70730",
+      "installMode": "copy",
+      "skillPath": "skills/security-and-hardening/SKILL.md",
+      "source": "addyosmani/agent-skills",
+      "sourceType": "github"
+    },
+    "security-review": {
+      "commit": "4adeee6732a12d1540f49a4d50a38ce8c97f9a53",
+      "computedHash": "7a02e03ea28c9c2ec8ca5c07e191542b737f674f6d02ce34d4918df2b9b07b35",
+      "installMode": "copy",
+      "skillPath": "skills/security-review/SKILL.md",
+      "source": "affaan-m/ECC",
+      "sourceType": "github"
+    },
+    "senior-security": {
+      "commit": "b0f2dfc1c27038155a910f7bc045d68b6e583a93",
+      "computedHash": "ab2fab84ea5825fe8641d7bf9bd4da01355bc98e10e6b93506ad6cdc3771b89e",
+      "installMode": "copy",
+      "skillPath": "engineering-team/skills/senior-security/SKILL.md",
+      "source": "alirezarezvani/claude-skills",
+      "sourceType": "github"
+    },
+    "tailwind-design-system": {
+      "commit": "e66c24f24d475dff3d34cc3042038b4003ced44e",
+      "computedHash": "c807f0c9619e8c389879f55846c2e395956f1073ab6d01a93fbb30b340015ab1",
+      "installMode": "copy",
+      "skillPath": "plugins/frontend-mobile-development/skills/tailwind-design-system/SKILL.md",
+      "source": "wshobson/agents",
+      "sourceType": "github"
+    },
+    "tdd": {
+      "commit": "fe3b143d813e0d9f0b22531e4e4c5f239745d643",
+      "computedHash": "e3e0f78ff1c2d52ffefa0378baa1e80e129d359288cf9a56f4e59afcd2aac86c",
+      "installMode": "copy",
+      "skillPath": "skills/engineering/tdd/SKILL.md",
+      "source": "mattpocock/skills",
+      "sourceType": "github"
+    },
+    "vercel-react-best-practices": {
+      "commit": "5a37a6329fbad3666c3207392a6a7c0110e92efb",
+      "computedHash": "7991ed4fbecdac23f47c1a40c243e00a212a9e7f3604db93959b3ae11dffe299",
+      "installMode": "copy",
+      "skillPath": "skills/react-best-practices/SKILL.md",
+      "source": "vercel-labs/agent-skills",
+      "sourceType": "github"
+    },
+    "web-design-guidelines": {
+      "commit": "5a37a6329fbad3666c3207392a6a7c0110e92efb",
+      "computedHash": "5994e4cfd86144903d2ba750f862b9e36af15e3297aac983679e347b99f6cb71",
+      "installMode": "copy",
+      "skillPath": "skills/web-design-guidelines/SKILL.md",
+      "source": "vercel-labs/agent-skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

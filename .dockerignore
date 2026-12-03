@@ -1,0 +1,18 @@
+.git
+.gitignore
+**/node_modules
+**/dist
+**/coverage
+**/playwright-report
+**/test-results
+.env
+.env.*
+!.env.example
+.claude
+.agents
+.husky
+*.log
+.DS_Store
+
+# Homelab secrets reach only the homelab image, via its own build context.
+deploy/homelab/.env

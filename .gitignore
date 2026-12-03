@@ -1,0 +1,55 @@
+# --- Dependencies -------------------------------------------------------------
+node_modules/
+
+# --- Build output -------------------------------------------------------------
+dist/
+
+# --- Environment (secrets) ----------------------------------------------------
+.env*
+!.env.example
+
+# --- Tests --------------------------------------------------------------------
+coverage/
+playwright-report/
+
+# --- OS -----------------------------------------------------------------------
+.DS_Store
+
+# --- Python (the skills' check scripts) ---------------------------------------
+__pycache__/
+
+# --- Claude Code: third-party skills ------------------------------------------
+# Third-party Claude Code skills (installed with `npx skills`).
+# Not committed: restore them from skills-lock.json with `npx skills install`.
+# Our own skills in .claude/skills/ (adr, docs-audit) and skills-lock.json are committed.
+# Keep this list in sync with skills-lock.json.
+/.claude/skills/accessibility/
+/.claude/skills/architecture-patterns/
+/.claude/skills/brand-ideation/
+/.claude/skills/brand-identity/
+/.claude/skills/codebase-design/
+/.claude/skills/design-taste-frontend/
+/.claude/skills/doc-coauthoring/
+/.claude/skills/domain-modeling/
+/.claude/skills/emil-design-eng/
+/.claude/skills/fastify-best-practices/
+/.claude/skills/find-skills/
+/.claude/skills/frontend-design/
+/.claude/skills/grill-me/
+/.claude/skills/grilling/
+/.claude/skills/improve-codebase-architecture/
+/.claude/skills/mcp-builder/
+/.claude/skills/postgres-drizzle/
+/.claude/skills/security-and-hardening/
+/.claude/skills/security-review/
+/.claude/skills/senior-security/
+/.claude/skills/tailwind-design-system/
+/.claude/skills/tdd/
+/.claude/skills/vercel-react-best-practices/
+/.claude/skills/web-design-guidelines/
+
+# --- Playwright ---------------------------------------------------------------
+test-results/
+
+# Local progress photos (dev)
+/.data/
