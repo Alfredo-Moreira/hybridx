@@ -40,7 +40,7 @@ CMD ["node", "--enable-source-maps", "--env-file-if-exists=/app/.env", "api/main
 # --- Homelab settings: deploy/homelab/.env minus the build-only REGISTRY key ---
 # It reaches this build only through the `homelab-env` build context (build-and-push.sh);
 # the main context excludes it (.dockerignore). Never push the homelab image to a public registry.
-FROM alpine:3.22 AS homelab-settings
+FROM alpine:3.24 AS homelab-settings
 COPY --from=homelab-env .env /in/.env
 RUN mkdir /out \
  && grep -E '^[A-Za-z_][A-Za-z0-9_]*=' /in/.env | grep -v '^REGISTRY=' > /out/.env
