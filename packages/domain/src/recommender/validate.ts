@@ -1,9 +1,13 @@
 // Week invariants, used to check plans proposed over MCP (docs/architecture/mcp.md, propose_plan).
 import { HARD_AEROBIC, SESSION_INFO, loadsLegsHard } from './templates.ts';
 import type { FiredRule, PlannedDay } from './types.ts';
+import type { TrainingPath } from '@hybridx/shared';
 
 /** Warnings for a run of planned days (sorted by date). Empty means the plan respects the rules. */
-export function validatePlan(days: readonly PlannedDay[]): FiredRule[] {
+export function validatePlan(
+  days: readonly PlannedDay[],
+  path: TrainingPath = 'hybrid',
+): FiredRule[] {
   const sorted = [...days].sort((a, b) => a.day.localeCompare(b.day));
   const warnings: FiredRule[] = [];
   const hard: boolean[] = [];
@@ -34,7 +38,8 @@ export function validatePlan(days: readonly PlannedDay[]): FiredRule[] {
     if (!week.some((d) => SESSION_INFO[d.sessionType].strength)) {
       warnings.push({ id: 'WEEK-BOTH-MODALITIES', message: `${label}: no strength session.` });
     }
-    if (!week.some((d) => SESSION_INFO[d.sessionType].aerobic)) {
+    // The bodybuilding path makes cardio optional (bbCardio can be 0).
+    if (path === 'hybrid' && !week.some((d) => SESSION_INFO[d.sessionType].aerobic)) {
       warnings.push({ id: 'WEEK-BOTH-MODALITIES', message: `${label}: no aerobic session.` });
     }
     if (week.filter((d) => HARD_AEROBIC.has(d.sessionType)).length > 2) {

@@ -7,6 +7,8 @@ import { intensitySplit, loadSummary } from '../load.ts';
 import { readinessBand } from '../readiness.ts';
 import type { ReadinessBand } from '../readiness.ts';
 import type { WorkoutSummary } from '../types.ts';
+import { muscleRecovery, hoursSinceTrained } from '../muscles.ts';
+import { bbSplit, bbWeek, pickRecoverySplit } from './bodybuilding.ts';
 import { buildBlocks, estimateMinutes } from './sessions.ts';
 import type { BuildContext } from './sessions.ts';
 import { HARD_AEROBIC, SESSION_INFO, loadsLegsHard, weekTemplate } from './templates.ts';
@@ -117,24 +119,31 @@ function stalledLifts(snap: TrainingSnapshot): string[] {
       exposures.length < 3
     )
       continue;
-    const best = exposures
-      .slice(0, 3)
-      .map((e) =>
-        Math.max(
-          0,
-          ...e.sets
-            .filter((s) => s.setType !== 'warmup')
-            .map((s) => e1rm(s.weightKg, s.reps, s.rir)?.value ?? 0),
-        ),
-      );
+    const best = exposures.slice(0, 3).map((e) =>
+      Math.max(
+        0,
+        ...e.sets
+          .filter((s) => s.setType !== 'warmup')
+          .map((s) => {
+            // E1RM-REP-CAP: high-rep sets are too rough to call a stall on.
+            const est = e1rm(s.weightKg, s.reps, s.rir);
+            return est?.confident ? est.value : 0;
+          }),
+      ),
+    );
     // newest first: stalled when the newest is not above the oldest of the three
     if (best[0]! <= best[2]!) stalled.push(ex.name);
   }
   return stalled;
 }
 
-/** The suggestion for one day, with every rule that shaped it. */
+/** The suggestion for one day, with every rule that shaped it. Dispatches on the training path. */
 export function suggestToday(snap: TrainingSnapshot, date: LocalDate): Suggestion {
+  if (snap.settings.path === 'bodybuilding') return suggestBodybuilding(snap, date);
+  return suggestHybrid(snap, date);
+}
+
+function suggestHybrid(snap: TrainingSnapshot, date: LocalDate): Suggestion {
   const rules: FiredRule[] = [];
   const flags: FiredRule[] = [];
   const ws = snap.workouts;
@@ -308,6 +317,7 @@ export function suggestToday(snap: TrainingSnapshot, date: LocalDate): Suggestio
     weekIndex: weekIndexOf(snap, date),
     ergOnly,
     lowImpact,
+    today: date,
   };
   const progression: FiredRule[] = [];
   let blocks = buildBlocks(type, ctx, progression);
@@ -386,6 +396,8 @@ export function suggestToday(snap: TrainingSnapshot, date: LocalDate): Suggestio
 
 /** Seven days of the template from `weekStart`, with progression from history but no runtime guards. */
 export function planWeek(snap: TrainingSnapshot, weekStart: LocalDate, weekIndex = 0): WeekPlan {
+  if (snap.settings.path === 'bodybuilding')
+    return planWeekBodybuilding(snap, weekStart, weekIndex);
   const deload = (weekIndex + 1) % snap.settings.deloadEvery === 0;
   const template = weekTemplate(snap.settings, weekIndex);
   const days: Suggestion[] = [];
@@ -401,6 +413,7 @@ export function planWeek(snap: TrainingSnapshot, weekStart: LocalDate, weekIndex
       weekIndex,
       ergOnly: type === 'intervals' && prevHardLegs,
       lowImpact: false,
+      today: date,
     };
     const rules: FiredRule[] = [];
     if (ctx.ergOnly)
@@ -424,6 +437,221 @@ export function planWeek(snap: TrainingSnapshot, weekStart: LocalDate, weekIndex
       flags: [],
     });
     prevHardLegs = loadsLegsHard(type, prevHardLegs);
+  }
+  return { weekStart, deload, days };
+}
+
+// ------------------------------------------------------------------ bodybuilding path (ADR-0013)
+
+function zone2Finisher(ctx: BuildContext, minutes: number): PlannedBlock[] {
+  const z2 = buildBlocks('easy', { ...ctx, lowImpact: true }, []);
+  for (const b of z2) {
+    b.title = 'Zone 2 finisher';
+    b.role = 'finisher';
+    b.prescription.minutes = minutes;
+    for (const it of b.prescription.items) it.durationS = minutes * 60;
+  }
+  return z2;
+}
+
+function bbResult(
+  date: LocalDate,
+  type: SessionType,
+  blocks: PlannedBlock[],
+  rules: FiredRule[],
+  flags: FiredRule[],
+): Suggestion {
+  return {
+    date,
+    sessionType: type,
+    title: SESSION_INFO[type].title,
+    intensity: SESSION_INFO[type].intensity,
+    blocks,
+    estimatedMinutes: estimateMinutes(blocks),
+    rules,
+    flags,
+  };
+}
+
+/**
+ * Bodybuilding path: a recovery-driven split (BB-RECOVERY-SPLIT) on the lifting days of the
+ * week layout (BB-TEMPLATE), easy cardio from `bbCardio`, then the shared deload, readiness,
+ * progression and time-budget rules. The endurance interference guards don't apply.
+ */
+function suggestBodybuilding(snap: TrainingSnapshot, date: LocalDate): Suggestion {
+  const rules: FiredRule[] = [];
+  const flags: FiredRule[] = [];
+  const s = snap.settings;
+  const week = bbWeek(s);
+  const day = week[weekdayOf(date)];
+  const planned = snap.plan?.days.find((d) => d.day === date);
+  let type: SessionType;
+  let cardio = day.cardio;
+
+  if (planned) {
+    type = planned.sessionType;
+    rules.push({
+      id: 'PLAN',
+      message: `Your plan has ${SESSION_INFO[type].title.toLowerCase()} on ${DAY_NAME[weekdayOf(date)]}.`,
+    });
+  } else if (day.kind === 'lift') {
+    const pastOnly = snap.workouts.filter((w) => w.endedAt <= snap.now);
+    const pick = pickRecoverySplit(
+      bbSplit(s.daysPerWeek),
+      muscleRecovery(pastOnly, snap.now),
+      hoursSinceTrained(pastOnly, snap.now),
+    );
+    rules.push({
+      id: 'BB-TEMPLATE',
+      message: `${s.daysPerWeek} lifting days a week: ${DAY_NAME[weekdayOf(date)]} is a lifting day.`,
+    });
+    if (pick.type) {
+      type = pick.type;
+      rules.push({
+        id: 'BB-RECOVERY-SPLIT',
+        message: `${SESSION_INFO[type].title}: ${pick.reason}.`,
+      });
+    } else {
+      type = 'rest';
+      cardio = s.bbCardio > 0;
+      rules.push({
+        id: 'BB-REST-RECOMMENDED',
+        message: `Rest recommended: ${pick.reason}.${cardio ? ' Easy cardio is fine.' : ''}`,
+      });
+    }
+  } else {
+    type = cardio ? 'easy' : 'rest';
+    rules.push({
+      id: 'BB-TEMPLATE',
+      message: cardio
+        ? `${DAY_NAME[weekdayOf(date)]} is an off day with easy cardio (${s.bbCardio} a week for heart health).`
+        : `${DAY_NAME[weekdayOf(date)]} is a rest day.`,
+    });
+  }
+
+  // Readiness and deload, as on the hybrid path.
+  const readinessToday = snap.readiness.find((r) => r.day === date);
+  const band = readinessToday ? readinessBand(readinessToday.score) : null;
+  let deload = isScheduledDeload(snap, date);
+  if (deload)
+    rules.push({ id: 'DELOAD-SCHEDULED', message: 'Deload week: same loads, ~40% fewer sets.' });
+  const recent = [...snap.readiness]
+    .filter((r) => r.day <= date)
+    .sort((a, b) => b.day.localeCompare(a.day))
+    .slice(0, 5);
+  if (!deload && recent.filter((r) => r.score <= 66).length >= 3) {
+    deload = true;
+    rules.push({
+      id: 'DELOAD-READINESS',
+      message:
+        '3 of your last 5 check-ins were amber or red → deload today; consider a deload week.',
+    });
+  }
+  const stalled = stalledLifts(snap);
+  if (stalled.length >= 2)
+    flags.push({
+      id: 'DELOAD-STALL',
+      message: `${stalled.join(', ')} haven't improved in 3 sessions; consider a deload.`,
+    });
+
+  let lowImpact = false;
+  if (band === 'red' && type !== 'rest') {
+    const before = type;
+    type = SESSION_INFO[type].intensity === 'easy' ? type : 'easy';
+    lowImpact = true;
+    rules.push({
+      id: 'READINESS-RED',
+      message: `Readiness ${readinessToday!.score}/100 → ${before === type ? 'keep it easy and low impact' : 'easy low-impact cardio instead of lifting'}.`,
+    });
+  } else if (band === 'amber' && type !== 'rest') {
+    rules.push({
+      id: 'READINESS-AMBER',
+      message: `Readiness ${readinessToday!.score}/100 → one set fewer, RPE capped at 7.`,
+    });
+  } else if (!band) {
+    flags.push({
+      id: 'READINESS-MISSING',
+      message: 'No check-in today. Check in for a session tuned to how you feel.',
+    });
+  }
+
+  const ctx: BuildContext = {
+    settings: s,
+    exercises: snap.exercises,
+    history: snap.history,
+    weekIndex: weekIndexOf(snap, date),
+    ergOnly: false,
+    lowImpact: true,
+    today: date,
+  };
+  const progression: FiredRule[] = [];
+  let blocks = buildBlocks(type, { ...ctx, lowImpact: lowImpact || ctx.lowImpact }, progression);
+  if (type === 'easy') {
+    for (const b of blocks) b.title = 'Easy cardio: conversational pace';
+  }
+  if (cardio && SESSION_INFO[type].strength) {
+    blocks.push(...zone2Finisher(ctx, 20));
+    rules.push({ id: 'BB-CARDIO', message: '20 min easy Zone 2 after lifting, for heart health.' });
+  }
+  if (deload) applyDeload(blocks);
+  if (band) adjustForReadiness(blocks, band);
+  blocks = fitTimeBudget(blocks, s.sessionMinutes, rules);
+  rules.push(...progression);
+  return bbResult(date, type, blocks, rules, flags);
+}
+
+/** A bodybuilding week: lifting days rotate through the split, starting where recovery points. */
+function planWeekBodybuilding(
+  snap: TrainingSnapshot,
+  weekStart: LocalDate,
+  weekIndex: number,
+): WeekPlan {
+  const s = snap.settings;
+  const deload = (weekIndex + 1) % s.deloadEvery === 0;
+  const week = bbWeek(s);
+  const split = bbSplit(s.daysPerWeek);
+  const past = snap.workouts.filter((w) => w.endedAt <= snap.now);
+  const first = pickRecoverySplit(
+    split,
+    muscleRecovery(past, snap.now),
+    hoursSinceTrained(past, snap.now),
+  );
+  // Continue the rotation across weeks so a plan doesn't restart on the same session.
+  const liftsPerWeek = Object.values(week).filter((d) => d.kind === 'lift').length;
+  let next =
+    (Math.max(0, split.indexOf(first.type ?? split[0]!)) + weekIndex * liftsPerWeek) % split.length;
+  const days: Suggestion[] = [];
+  for (let i = 0; i < 7; i++) {
+    const date = addDays(weekStart, i);
+    const day = week[weekdayOf(date)];
+    const type: SessionType =
+      day.kind === 'lift' ? split[next++ % split.length]! : day.cardio ? 'easy' : 'rest';
+    const rules: FiredRule[] = [
+      {
+        id: day.kind === 'lift' ? 'BB-RECOVERY-SPLIT' : 'BB-TEMPLATE',
+        message: SESSION_INFO[type].title,
+      },
+    ];
+    if (deload)
+      rules.push({ id: 'DELOAD-SCHEDULED', message: `Week ${weekIndex + 1} is a deload week.` });
+    const ctx: BuildContext = {
+      settings: s,
+      exercises: snap.exercises,
+      history: snap.history,
+      weekIndex,
+      ergOnly: false,
+      lowImpact: true,
+      today: date,
+    };
+    let blocks = buildBlocks(type, ctx, []);
+    if (type === 'easy') for (const b of blocks) b.title = 'Easy cardio: conversational pace';
+    if (day.cardio && SESSION_INFO[type].strength) {
+      blocks.push(...zone2Finisher(ctx, 20));
+      rules.push({ id: 'BB-CARDIO', message: '20 min easy Zone 2 finisher.' });
+    }
+    if (deload) applyDeload(blocks);
+    blocks = fitTimeBudget(blocks, s.sessionMinutes, rules);
+    days.push(bbResult(date, type, blocks, rules, []));
   }
   return { weekStart, deload, days };
 }

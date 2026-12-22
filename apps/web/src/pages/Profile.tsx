@@ -28,7 +28,7 @@ const POSES = ['front', 'side', 'back'] as const;
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-2xl bg-surface p-4">
+    <div className="rounded-card bg-surface p-4">
       <p className="text-sm text-ink-2">{label}</p>
       <p className="num mt-1 font-display text-3xl font-bold">{value}</p>
     </div>
@@ -75,7 +75,7 @@ export function Profile() {
           <p className="text-ink-2">Your name, height and goal. It takes a minute.</p>
           <Link
             to="/profile/edit?setup=1"
-            className="flex min-h-12 items-center justify-center rounded-xl bg-ink font-semibold text-bg"
+            className="flex min-h-12 items-center justify-center rounded-full bg-yellow font-semibold text-bg"
           >
             Create profile
           </Link>
@@ -95,7 +95,7 @@ export function Profile() {
                 .join(' · ') || 'Add your age and height in Edit profile.'}
             </p>
             {p.goal && (
-              <p className="mt-3 rounded-2xl border-l-4 border-yellow bg-surface p-4">
+              <p className="mt-3 rounded-card border-l-4 border-yellow bg-surface p-4">
                 <span className="block text-sm text-ink-2">Goal</span>
                 {p.goal}
               </p>
@@ -132,7 +132,7 @@ export function Profile() {
 
           <Link
             to="/profile/edit"
-            className="flex min-h-12 items-center justify-center rounded-xl bg-surface-2 font-semibold"
+            className="flex min-h-12 items-center justify-center rounded-full bg-surface-2 font-semibold"
           >
             Edit profile
           </Link>

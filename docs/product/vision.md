@@ -13,7 +13,8 @@ Most apps either track one side well or hand out opaque AI suggestions. See [fit
 A **self-hosted hybrid-training suggester and tracker**:
 
 - **Track:** strength sets, conditioning blocks (EMOM, AMRAP, For Time, intervals, HYROX), and steady cardio, all in one session model, fast enough to use between sets on a phone.
-- **Suggest:** a deterministic, explainable recommender. It proposes today's session and the week's plan from your history, readiness and evidence-based hybrid rules, and every suggestion shows _why_.
+- **Suggest:** a deterministic, explainable recommender. It proposes today's session and the week's plan from your history, readiness and evidence-based rules, and every suggestion shows _why_.
+- **Two paths:** **Hybrid** (strength and endurance in one week) or **Bodybuilding** (a recovery-driven muscle split with optional easy cardio). You pick one at first run and can switch whenever you want ([training paths](features/training-paths.md)).
 - **Open to any LLM:** an [MCP server](../architecture/mcp.md) lets Claude Desktop, or any other MCP client, read your training, review it, plan blocks and grow the exercise library. The app works fully without an LLM.
 
 ## What hybridx is not

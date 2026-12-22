@@ -84,6 +84,12 @@ export function modalityColor(sessionType: string | null | undefined): string {
     case 'lower_heavy':
     case 'upper_strength':
     case 'full_body':
+    case 'bb_push':
+    case 'bb_pull':
+    case 'bb_legs':
+    case 'bb_upper':
+    case 'bb_lower':
+    case 'bb_full':
       return 'var(--red)';
     case 'hyrox':
       return 'var(--yellow)';
@@ -112,4 +118,11 @@ export function fmtWeightChange(kg: number | null | undefined, units: Units = 'm
 
 export function todayLocal(): string {
   return new Date().toLocaleDateString('en-CA');
+}
+
+/** Monday of the current week, local time (YYYY-MM-DD). */
+export function startOfWeekLocal(now = new Date()): string {
+  const d = new Date(now);
+  d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+  return d.toLocaleDateString('en-CA');
 }

@@ -92,7 +92,7 @@ function CreateExercise({ open, onClose }: { open: boolean; onClose: () => void 
                         : [...(form.equipment ?? []), eq],
                     })
                   }
-                  className={`min-h-10 rounded-full px-3 text-sm ${on ? 'bg-ink text-bg' : 'bg-surface-2'}`}
+                  className={`min-h-10 rounded-full px-3 text-sm ${on ? 'bg-yellow text-bg' : 'bg-surface-2'}`}
                 >
                   {label(eq)}
                 </button>
@@ -183,14 +183,14 @@ export function Library() {
             type="button"
             aria-pressed={pattern === p}
             onClick={() => setPattern(pattern === p ? null : p)}
-            className={`min-h-10 shrink-0 rounded-full px-3 text-sm ${pattern === p ? 'bg-ink text-bg' : 'bg-surface text-ink'}`}
+            className={`min-h-10 shrink-0 rounded-full px-3 text-sm ${pattern === p ? 'bg-yellow text-bg' : 'bg-surface text-ink'}`}
           >
             {label(p)}
           </button>
         ))}
       </div>
 
-      <ul className="divide-y divide-line rounded-2xl bg-surface">
+      <ul className="divide-y divide-line rounded-card bg-surface">
         {list.data?.map((e) => (
           <li key={e.id}>
             <button

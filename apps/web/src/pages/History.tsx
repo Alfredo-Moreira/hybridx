@@ -41,7 +41,7 @@ export function History() {
           <li key={w.id}>
             <Link
               to={`/history/${w.id}`}
-              className="flex min-h-16 items-center gap-3 rounded-2xl bg-surface p-3"
+              className="flex min-h-16 items-center gap-3 rounded-card bg-surface p-3"
             >
               <span
                 className="h-10 w-1.5 shrink-0 rounded-full"
@@ -140,7 +140,7 @@ export function WorkoutDetail() {
         {doc.title}
       </PageTitle>
       {!remote.data && (
-        <p className="rounded-xl bg-yellow/20 p-3 text-sm">
+        <p className="rounded-cell bg-yellow/20 p-3 text-sm">
           Saved on this phone. It will sync when you're online.
         </p>
       )}

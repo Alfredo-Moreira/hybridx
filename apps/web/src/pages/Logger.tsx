@@ -7,6 +7,8 @@ import type {
   WorkoutBlock,
   WorkoutDocument,
 } from '@hybridx/shared';
+import { EFFORT_RATINGS } from '@hybridx/shared';
+import type { EffortRating } from '@hybridx/shared';
 import { useQuery } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
@@ -175,7 +177,7 @@ function FinishSheet({
             role="radio"
             aria-checked={rpe === o.value}
             onClick={() => setRpe(o.value)}
-            className={`min-h-12 rounded-xl font-display text-xl font-bold num ${rpe === o.value ? 'bg-ink text-bg' : 'bg-surface-2'}`}
+            className={`min-h-12 rounded-cell font-display text-xl font-bold num ${rpe === o.value ? 'bg-yellow text-bg' : 'bg-surface-2'}`}
           >
             {o.label}
           </button>
@@ -211,6 +213,41 @@ function FinishSheet({
         Save workout
       </Button>
     </Sheet>
+  );
+}
+
+const EFFORT_LABEL = { easy: 'Easy', ideal: 'Ideal', hard: 'Hard' } as const;
+
+/** "Could you do more?": a one-tap alternative to typing RIR for every set. */
+function EffortPicker({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value: EffortRating | null;
+  onChange: (r: EffortRating) => void;
+}) {
+  return (
+    <div className="mt-3">
+      <p className="text-sm text-ink-2" aria-hidden>
+        Could you do more?
+      </p>
+      <div role="radiogroup" aria-label={label} className="mt-1 flex gap-1.5">
+        {EFFORT_RATINGS.map((r) => (
+          <button
+            key={r}
+            type="button"
+            role="radio"
+            aria-checked={value === r}
+            onClick={() => onChange(r)}
+            className={`min-h-10 flex-1 rounded-full text-sm font-semibold ${value === r ? 'bg-yellow text-bg' : 'bg-surface-3'}`}
+          >
+            {EFFORT_LABEL[r]}
+          </button>
+        ))}
+      </div>
+    </div>
   );
 }
 
@@ -295,6 +332,15 @@ function ExerciseGroup({
           </ul>
         )}
       </Previous>
+      {(exercise.trackingType === 'weight_reps' || exercise.trackingType === 'reps') &&
+        !TIMED_KINDS.has(block.kind) &&
+        sets.some((x) => x.completed && x.setType !== 'warmup') && (
+          <EffortPicker
+            label={`Could you do more? ${exercise.name}`}
+            value={W.currentEffort(block, exercise.id)}
+            onChange={(r) => onDoc(W.rateEffort(doc, block.id, exercise.id, r))}
+          />
+        )}
       <Button
         variant="ghost"
         className="mt-1 w-full"
@@ -410,7 +456,7 @@ export function Logger() {
 
       <input
         aria-label="Workout title"
-        className="mt-2 w-full bg-transparent font-display text-4xl leading-tight font-bold"
+        className="mt-2 w-full truncate bg-transparent text-2xl leading-tight font-bold"
         value={doc.title}
         onChange={(e) => update({ ...doc, title: e.target.value || 'Workout' })}
       />
@@ -419,11 +465,9 @@ export function Logger() {
         {doc.blocks.map((b) => {
           const groupIds = [...new Set(b.sets.map((s) => s.exerciseId))];
           return (
-            <li key={b.id} className="rounded-2xl bg-surface p-4">
+            <li key={b.id} className="rounded-card bg-surface p-4">
               <div className="flex items-start justify-between gap-2">
-                <p className="font-display text-xl font-bold">
-                  {b.title ?? byId.get(groupIds[0] ?? '')?.name}
-                </p>
+                <p className="text-lg font-bold">{b.title ?? byId.get(groupIds[0] ?? '')?.name}</p>
                 <button
                   type="button"
                   className="min-h-10 px-2 text-sm text-ink-3"
@@ -467,7 +511,7 @@ export function Logger() {
       {undo && (
         <div
           role="status"
-          className="fixed inset-x-4 bottom-24 z-20 mx-auto flex max-w-md items-center justify-between rounded-xl bg-ink px-4 py-2 text-bg"
+          className="fixed inset-x-4 bottom-24 z-20 mx-auto flex max-w-md items-center justify-between rounded-cell bg-ink px-4 py-2 text-bg"
         >
           <span>{undo.label}</span>
           <Button

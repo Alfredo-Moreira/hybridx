@@ -118,7 +118,7 @@ export function SetRow({
 
   return (
     <li
-      className={`flex items-center gap-1.5 rounded-xl py-1 ${set.completed ? 'bg-green/10' : ''}`}
+      className={`flex items-center gap-1.5 rounded-cell py-1 ${set.completed ? 'bg-green/10' : ''}`}
     >
       <button
         type="button"

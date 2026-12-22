@@ -1,6 +1,9 @@
 import { plannedSessions, plans } from '@hybridx/db';
 import {
+  RECOVERED_THRESHOLD,
   addDays,
+  hoursSinceTrained,
+  muscleRecovery,
   planWeek,
   progressExercise,
   startOfWeek,
@@ -15,14 +18,15 @@ import type {
   TrainingSnapshot,
   WeekPlan,
 } from '@hybridx/domain';
-import type { Equipment, SessionType, TrainingSettings } from '@hybridx/shared';
+import type { Equipment, SessionType, TrainingPath, TrainingSettings } from '@hybridx/shared';
+import { MUSCLE_GROUPS } from '@hybridx/shared';
 import { and, asc, eq, gte, lte } from 'drizzle-orm';
 import { uuidv7 } from 'uuidv7';
 import { AppError } from './context.ts';
 import type { Ctx } from './context.ts';
 import { catalog, findExercise } from './exercises.ts';
 import { readinessRange } from './readiness.ts';
-import { getSettings } from './settings.ts';
+import { effectivePath, getSettings } from './settings.ts';
 import { exposures, workoutSummaries } from './workouts.ts';
 
 /** Today's calendar date in the user's timezone. */
@@ -59,6 +63,7 @@ export async function buildSnapshot(
   now = new Date(),
 ): Promise<TrainingSnapshot> {
   const settings = await getSettings(ctx);
+  const path = effectivePath(settings);
   const training: TrainingSettings = {
     ...settings.training,
     ...(overrides.equipment ? { equipment: overrides.equipment } : {}),
@@ -83,13 +88,15 @@ export async function buildSnapshot(
     readiness: readiness.map((r) => ({ day: r.day, score: r.score })),
     exercises,
     history,
-    plan: plan
-      ? {
-          startDate: plan.startDate,
-          deloadEvery: plan.deloadEvery,
-          days: plan.days.map((d) => ({ day: d.day, sessionType: d.sessionType as SessionType })),
-        }
-      : null,
+    // A plan from the other path never drives suggestions (ADR-0013).
+    plan:
+      plan && ((plan.meta as { path?: string }).path ?? 'hybrid') === path
+        ? {
+            startDate: plan.startDate,
+            deloadEvery: plan.deloadEvery,
+            days: plan.days.map((d) => ({ day: d.day, sessionType: d.sessionType as SessionType })),
+          }
+        : null,
   };
 }
 
@@ -111,9 +118,39 @@ export async function progressionFor(ctx: Ctx, ref: string, repsMin = 6, repsMax
   const ex = await findExercise(ctx, ref);
   if (!ex) throw new AppError('not_found', `No exercise matches "${ref}"`);
   const hist = await exposures(ctx, [ex.id], { limit: 3 });
+  const s = await getSettings(ctx);
   return {
     exercise: { id: ex.id, slug: ex.slug, name: ex.name },
-    ...progressExercise(ex, hist[ex.id] ?? [], { sets, repsMin, repsMax }),
+    ...progressExercise(
+      ex,
+      hist[ex.id] ?? [],
+      { sets, repsMin, repsMax },
+      {
+        today: toLocalDate(new Date(), s.timezone),
+        dumbbellMaxKg: s.training.dumbbellMaxKg,
+        kettlebellMaxKg: s.training.kettlebellMaxKg,
+      },
+    ),
+  };
+}
+
+/** Per-muscle recovery now (recovery map, MCP get_muscle_recovery). */
+export async function muscleRecoveryNow(ctx: Ctx, now = new Date()) {
+  const date = toLocalDate(now, (await getSettings(ctx)).timezone);
+  const workouts = await workoutSummaries(ctx, `${addDays(date, -14)}T00:00:00Z`);
+  const iso = now.toISOString();
+  const past = workouts.filter((w) => w.endedAt <= iso);
+  const recovery = muscleRecovery(past, iso);
+  const since = hoursSinceTrained(past, iso);
+  return {
+    asOf: iso,
+    threshold: RECOVERED_THRESHOLD,
+    muscles: MUSCLE_GROUPS.map((g) => ({
+      group: g,
+      recovery: recovery[g],
+      hoursSinceTrained: Number.isFinite(since[g]) ? Math.round(since[g]) : null,
+      ready: recovery[g] >= RECOVERED_THRESHOLD,
+    })),
   };
 }
 
@@ -148,8 +185,8 @@ export async function setPlannedDay(ctx: Ctx, d: PlannedDayInput) {
   return { id: plan.id, warnings: [] };
 }
 
-export function planWarnings(days: PlannedDay[]): FiredRule[] {
-  return validatePlan(days);
+export function planWarnings(days: PlannedDay[], path: TrainingPath = 'hybrid'): FiredRule[] {
+  return validatePlan(days, path);
 }
 
 /** Make a plan active (archiving the previous one). */
@@ -158,6 +195,7 @@ export async function activatePlan(ctx: Ctx, input: PlanInput) {
   if (!days.length) throw new AppError('invalid', 'A plan needs at least one day');
   const weeks = Math.ceil((days.length || 1) / 7);
   const id = uuidv7();
+  const path = effectivePath(await getSettings(ctx));
   await ctx.db.transaction(async (tx) => {
     await tx
       .update(plans)
@@ -170,6 +208,7 @@ export async function activatePlan(ctx: Ctx, input: PlanInput) {
       weeks,
       deloadEvery: input.deloadEvery ?? 4,
       source: input.source ?? 'rules',
+      meta: { path },
     });
     await tx.insert(plannedSessions).values(
       days.map((d) => ({
@@ -185,7 +224,10 @@ export async function activatePlan(ctx: Ctx, input: PlanInput) {
   });
   return {
     id,
-    warnings: validatePlan(days.map((d) => ({ day: d.day, sessionType: d.sessionType }))),
+    warnings: validatePlan(
+      days.map((d) => ({ day: d.day, sessionType: d.sessionType })),
+      path,
+    ),
   };
 }
 

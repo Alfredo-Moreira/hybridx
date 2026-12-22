@@ -28,7 +28,7 @@ export function PhotoThumb({
       src={`/api/photos/${photo.id}`}
       alt={`${LABEL[photo.phase]}, ${LABEL[photo.pose].toLowerCase()}, ${fmtDay(photo.takenOn)}`}
       loading="lazy"
-      className={`aspect-[3/4] w-full rounded-xl bg-surface-2 object-cover ${className}`}
+      className={`aspect-[3/4] w-full rounded-cell bg-surface-2 object-cover ${className}`}
     />
   );
 }
@@ -124,7 +124,7 @@ export function PlanPhotos({ planId, startDate }: { planId: string; startDate: s
                     pending.current = pose;
                     input.current?.click();
                   }}
-                  className="flex aspect-[3/4] w-full flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-line text-ink-2 disabled:opacity-50"
+                  className="flex aspect-[3/4] w-full flex-col items-center justify-center gap-1 rounded-cell border border-dashed border-line text-ink-2 disabled:opacity-50"
                   aria-label={`Take ${phase} ${pose} photo`}
                 >
                   <span aria-hidden className="text-2xl leading-none">

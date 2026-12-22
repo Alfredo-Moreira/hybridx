@@ -146,3 +146,40 @@ describe('outbox', () => {
     expect(rec!.doc.title).toBe('Edited elsewhere');
   });
 });
+
+describe('effort rating ("Could you do more?")', () => {
+  const start = () => {
+    let doc = W.workoutFromSuggestion(suggestion);
+    const block = doc.blocks[0]!;
+    for (const s of block.sets) doc = W.toggleComplete(doc, block.id, s.id);
+    return { doc, blockId: block.id };
+  };
+
+  it('Ideal sets RIR 2 on every completed working set', () => {
+    const { doc, blockId } = start();
+    const next = W.rateEffort(doc, blockId, SQUAT, 'ideal');
+    const b = next.blocks[0]!;
+    expect(b.sets.filter((s) => s.setType !== 'warmup').map((s) => s.rir)).toEqual([2, 2, 2]);
+    expect(W.currentEffort(b, SQUAT)).toBe('ideal');
+  });
+
+  it('Hard marks only the last set as failure; re-rating replaces it', () => {
+    const { doc, blockId } = start();
+    const hard = W.rateEffort(doc, blockId, SQUAT, 'hard');
+    expect(hard.blocks[0]!.sets.map((s) => s.rir)).toEqual([1, 1, 0]);
+    expect(W.currentEffort(hard.blocks[0]!, SQUAT)).toBe('hard');
+    const easy = W.rateEffort(hard, blockId, SQUAT, 'easy');
+    expect(easy.blocks[0]!.sets.map((s) => s.rir)).toEqual([3, 3, 3]);
+  });
+
+  it('leaves sets with a logged RPE and unfinished sets alone', () => {
+    const started = start();
+    const blockId = started.blockId;
+    let doc = started.doc;
+    const [first, , third] = doc.blocks[0]!.sets;
+    doc = W.updateSet(doc, blockId, first!.id, { rpe: 8 });
+    doc = W.toggleComplete(doc, blockId, third!.id);
+    const next = W.rateEffort(doc, blockId, SQUAT, 'ideal');
+    expect(next.blocks[0]!.sets.map((s) => s.rir)).toEqual([null, 2, null]);
+  });
+});

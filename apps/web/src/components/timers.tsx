@@ -123,7 +123,7 @@ export function BlockClock({
   const [reps, setReps] = useState('');
 
   return (
-    <div className="mt-3 rounded-xl bg-surface-2 p-3">
+    <div className="mt-3 rounded-cell bg-surface-2 p-3">
       <div className="flex items-center justify-between">
         <p>
           <span className="block text-xs text-ink-2">{caption}</span>
@@ -165,7 +165,7 @@ export function BlockClock({
             Rounds
             <input
               inputMode="numeric"
-              className="mt-1 min-h-12 w-full rounded-xl border border-line bg-surface px-3 text-ink num"
+              className="mt-1 min-h-12 w-full rounded-cell border border-line bg-surface px-3 text-ink num"
               value={rounds}
               onChange={(e) => setRounds(e.target.value)}
             />
@@ -174,7 +174,7 @@ export function BlockClock({
             + reps
             <input
               inputMode="numeric"
-              className="mt-1 min-h-12 w-full rounded-xl border border-line bg-surface px-3 text-ink num"
+              className="mt-1 min-h-12 w-full rounded-cell border border-line bg-surface px-3 text-ink num"
               value={reps}
               onChange={(e) => setReps(e.target.value)}
             />

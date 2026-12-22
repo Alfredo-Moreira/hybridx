@@ -1,8 +1,19 @@
 # Recommender
 
-**Status:** Accepted (2026-12-02). Code: `packages/domain/src/recommender/`. Evidence: [hybrid-training-science](../research/hybrid-training-science.md). Why rules and not an LLM: [ADR-0006](decisions/0006-deterministic-explainable-recommender.md).
+**Status:** Accepted (2026-12-02); bodybuilding path, muscle recovery and progression guards Accepted (2026-12-22, [ADR-0013](decisions/0013-two-training-paths.md)). Code: `packages/domain/src/recommender/`, `packages/domain/src/muscles.ts`, `packages/domain/src/progression.ts`. Evidence: [hybrid-training-science](../research/hybrid-training-science.md), [Gravl research](../research/gravl.md). Why rules and not an LLM: [ADR-0006](decisions/0006-deterministic-explainable-recommender.md).
 
 The recommender is a **pure, deterministic function**. It takes a snapshot of recent training and settings and returns a suggestion plus the list of rules that fired. It does no I/O; `packages/core` builds the snapshot.
+
+## Training paths
+
+`settings.training.path` picks one of two rule sets ([ADR-0013](decisions/0013-two-training-paths.md)). Exactly one is active; `null` (before onboarding) behaves as hybrid.
+
+| Path           | Week built from                                                                  | Guards that apply                                                    |
+| -------------- | -------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| `hybrid`       | [Weekly templates](#weekly-templates) of fixed session types                     | All rules below                                                      |
+| `bodybuilding` | [Lifting days + recovery-driven split](#bodybuilding-path), optional easy cardio | Deload, readiness, progression, time budget. No interference guards. |
+
+[Progression](#progression) and [muscle recovery](#muscle-recovery) are shared, so loads carry over when the athlete switches.
 
 ```ts
 suggestToday(snapshot: TrainingSnapshot, date: LocalDate): Suggestion
@@ -39,6 +50,8 @@ flowchart TD
 | `long_zone2`     | easy      | no                    | 75′ steady at Z2                                                                                                         |
 | `easy`           | easy      | no                    | 30′ easy aerobic + 10′ mobility                                                                                          |
 | `rest`           | —         | no                    | Walk, mobility (optional)                                                                                                |
+
+Bodybuilding session types (`bb_*`) are listed under [bodybuilding path](#bodybuilding-path).
 
 ## Weekly templates
 
@@ -94,20 +107,88 @@ Each rule has a stable ID, which shows up in the UI "Why" panel and in MCP respo
 
 ### Progression
 
-| ID                  | Condition                                                                    | Effect                                                                                                       |
-| ------------------- | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `PROG-DOUBLE-UP`    | Last exposure: every working set ≥ top of rep range and RIR ≥ 2 (or RPE ≤ 8) | Load + increment (2.5 kg upper / 5 kg lower barbell / 2 kg dumbbell per hand); reps reset to bottom of range |
-| `PROG-DOUBLE-REPS`  | Within range, not all sets at the top                                        | Same load; aim for +1 rep on the sets below the top                                                          |
-| `PROG-HOLD-HARD`    | Any working set RIR 0 or RPE ≥ 9.5 with reps below the range                 | Same load, same reps                                                                                         |
-| `PROG-BACKOFF`      | Reps below the bottom of the range on 2 consecutive exposures                | Load −10% (rounded to the increment)                                                                         |
-| `PROG-FIRST-TIME`   | No history                                                                   | No load target; "find a weight at RIR 3"                                                                     |
-| `ENDURANCE-RAMP-10` | Weekly aerobic minutes would rise > 10% vs the 28-day weekly mean            | Cap steady durations so the week rises ≤ 10%                                                                 |
+| ID                  | Condition                                                                                                          | Effect                                                                                                             |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------ |
+| `PROG-DOUBLE-UP`    | Last exposure: every working set ≥ top of rep range and RIR ≥ 2 (or RPE ≤ 8)                                       | Load + increment (2.5 kg upper / 5 kg lower barbell / 2 kg dumbbell per hand); reps reset to bottom of range       |
+| `PROG-DOUBLE-REPS`  | Within range, not all sets at the top                                                                              | Same load; aim for +1 rep on the sets below the top                                                                |
+| `PROG-HOLD-HARD`    | Any working set RIR 0 or RPE ≥ 9.5 with reps below the range                                                       | Same load, same reps                                                                                               |
+| `PROG-BACKOFF`      | Reps below the bottom of the range on 2 consecutive exposures                                                      | Load −10% (rounded to the increment)                                                                               |
+| `PROG-FIRST-TIME`   | No history                                                                                                         | No load target; "find a weight at RIR 3"                                                                           |
+| `PROG-FROM-E1RM`    | Last exposure's median reps outside the target range (below min − 1 or above max + 2), and a confident e1RM exists | Load for `repsMin` at the target RIR from the best e1RM (Epley inverted), rounded down. Carries loads across paths |
+| `ENDURANCE-RAMP-10` | Weekly aerobic minutes would rise > 10% vs the 28-day weekly mean                                                  | Cap steady durations so the week rises ≤ 10%                                                                       |
 
 Load increments are rounded to what the equipment can actually do: plates on 2.5 kg steps for barbells, 2 kg for dumbbells.
+
+#### Load guards
+
+After the main rule, these guards can lower or cap the load. Each one that fires is added to the item's `why` lines and to the session's rules.
+
+| ID                       | Condition                                                                                                | Effect                                                                                        |
+| ------------------------ | -------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `PROG-CAP-JUMP`          | `PROG-FROM-E1RM` would prescribe more than the heaviest load lifted for ≥ `repsMin` reps + one increment | Cap at that load + one increment                                                              |
+| `PROG-POSITION-DISCOUNT` | `PROG-FROM-E1RM`, and an earlier exercise today shares a primary muscle group                            | × 0.93, rounded down                                                                          |
+| `DETRAIN-EASE`           | Last exposure more than 14 days ago                                                                      | −2.5% per started week beyond 14 days, at most −15%, rounded down. History is never rewritten |
+| `LOAD-EQUIPMENT-CAP`     | Dumbbell or kettlebell load above `dumbbellMaxKg` / `kettlebellMaxKg`                                    | Stay at the heaviest available; after `PROG-DOUBLE-UP`, aim for `repsMax + 2` reps instead    |
+| `E1RM-REP-CAP`           | A set with more than 12 reps to failure (reps + RIR)                                                     | Not used for `PROG-FROM-E1RM` or `DELOAD-STALL`; PRs still record it                          |
+
+Every load target carries `why`: the last exposure, the estimated 1RM, the rule and each guard. The app shows it as "Why this target?" and MCP returns it from `suggest_workout` and `get_progression_suggestion`.
+
+Effort can be logged without RIR literacy: a one-tap **Easy / Ideal / Hard** rating per exercise maps to RIR 3 / 2 / 0 (Hard: RIR 0 on the last set, 1 on the others), so the RIR-based rules above read it unchanged ([logging](../product/features/logging.md)).
 
 ### Time budget
 
 `FIT-TIME-BUDGET`: if the estimated duration is longer than the user's session time budget, remove accessory blocks from last to first, then shorten finishers. Main lifts and the main aerobic block are never removed.
+
+## Bodybuilding path
+
+### Lifting days (`BB-TEMPLATE`)
+
+Index 0 is the day after the rest day. `off` days get easy cardio while `bbCardio` (0–2 a week, default 2) lasts; with no off days left, the rest become a 20′ Zone 2 finisher on lifting days, spread from the end of the week (`BB-CARDIO`). The rest day is always rest.
+
+| Days | Layout (rest day last)                        | Split                           |
+| ---- | --------------------------------------------- | ------------------------------- |
+| 3    | lift · off · lift · off · lift · off · rest   | `bb_full`                       |
+| 4    | lift · lift · off · lift · lift · off · rest  | `bb_upper`, `bb_lower`          |
+| 5    | lift · lift · lift · off · lift · lift · rest | `bb_push`, `bb_pull`, `bb_legs` |
+| 6    | lift × 6 · rest                               | `bb_push`, `bb_pull`, `bb_legs` |
+
+### Session types
+
+Sets per exercise come from `bbSets` (2–5, default 3): the athlete owns volume, the engine owns loads. Main lift 6–10 reps at RIR 2, rest 150 s; secondary compounds 8–12 at RIR 2, rest 120 s; isolation 10–15 (laterals and rear delts 12–15) at RIR 1, rest 75 s.
+
+| Type       | Targets (for the split)           | Content                                                                              |
+| ---------- | --------------------------------- | ------------------------------------------------------------------------------------ |
+| `bb_push`  | chest, shoulders, triceps         | Chest press (main), shoulder press, incline press, lateral raise, triceps            |
+| `bb_pull`  | back, biceps                      | Vertical pull (main), row, rear delts, curl, hammer curl                             |
+| `bb_legs`  | quads, hamstrings, glutes, calves | Squat pattern (main), Romanian deadlift, leg extension, leg curl, calves             |
+| `bb_upper` | chest, back, shoulders            | Chest press (main), row, shoulder press, vertical pull, curl + triceps superset      |
+| `bb_lower` | quads, hamstrings, glutes         | Squat pattern (main), Romanian deadlift, leg press, leg curl, calves, abs            |
+| `bb_full`  | chest, back, quads, hamstrings    | Squat pattern (main), chest press, row, Romanian deadlift, lateral raise + curl, abs |
+
+Slots fall back to any active exercise of the slot's muscle group and mechanic when no preferred slug fits the equipment.
+
+### Rules
+
+| ID                    | Condition                                               | Effect                                                                                                                                                 |
+| --------------------- | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `BB-TEMPLATE`         | Always                                                  | Says whether today is a lifting, off (cardio) or rest day                                                                                              |
+| `BB-RECOVERY-SPLIT`   | Lifting day, no planned session                         | Of the split's types, pick one whose target muscles are all ≥ 60% recovered and were trained longest ago; ties go to split order                       |
+| `BB-REST-RECOMMENDED` | Lifting day, but no split type is ≥ 60% recovered       | Rest (easy cardio allowed when `bbCardio` > 0). Never blocks logging                                                                                   |
+| `BB-CARDIO`           | A lifting day carries one of the week's cardio sessions | 20′ easy Zone 2 finisher, low impact                                                                                                                   |
+| `VARIETY` (setting)   | `variety` = consistent / balanced / varied              | Rotating slots (secondary and isolation, never the main lift) use candidate 0 / alternate the first two every two weeks / cycle the first three weekly |
+
+`DELOAD-SCHEDULED`, `DELOAD-READINESS`, `DELOAD-STALL`, `READINESS-*` (red becomes easy low-impact cardio), the progression rules and `FIT-TIME-BUDGET` apply as on the hybrid path. `planWeek` rotates the split from the type `BB-RECOVERY-SPLIT` would pick today, continuing across plan weeks.
+
+## Muscle recovery
+
+`packages/domain/src/muscles.ts`. Shown on the recovery screen, used by `BB-RECOVERY-SPLIT`, and returned by MCP `get_muscle_recovery`. Computed from the log on every read; nothing is stored.
+
+- **Groups:** chest, back (lats, middle and lower back, traps), shoulders, biceps (+ forearms), triceps, core, quads, hamstrings, glutes (+ adductors, abductors), calves. Large: chest, back, quads, hamstrings, glutes.
+- **Cost of a workout** (`WorkoutSummary.muscleLoad`, set-equivalents): each completed working strength set adds 1 to its primary groups and 0.5 to secondary groups. Cardio and conditioning add per 10 minutes 0 (easy session), 0.5 (moderate) or 1 (hard) to the exercise's groups; an untimed station set counts as 2 minutes.
+- **Decay:** remaining fatigue halves every 36 h for large groups and 24 h for small ones, from the workout's end.
+- **Recovery %** = 100 × (1 − remaining / 10), between 0 and 100. **Ready** at ≥ 60%; below that the app shows "Rest recommended".
+
+Example: 8 hard chest sets → 20% right after, 60% after 36 h, 80% after 72 h.
 
 ## Exercise selection
 
@@ -123,7 +204,7 @@ The user can pin an exercise per slot in settings (phase 2). The MCP `adjust_wee
 
 ## Testing
 
-Every rule has at least one fixture test where it fires and one where it doesn't (`packages/domain/test/recommender.test.ts`). Every template combination (3–6 days × emphasis × HYROX focus) is checked against the week invariants. A golden test simulates four weeks of following the suggestions: never two hard-legs days in a row, and hard time ≤ 40% of aerobic time.
+Every rule has at least one fixture test where it fires and one where it doesn't (`packages/domain/test/recommender.test.ts`; bodybuilding, recovery and load guards in `packages/domain/test/bodybuilding.test.ts`). Every bodybuilding layout (3–6 days × 0–2 cardio) is checked for its lifting-day, rest-day and cardio counts. Every template combination (3–6 days × emphasis × HYROX focus) is checked against the week invariants. A golden test simulates four weeks of following the suggestions: never two hard-legs days in a row, and hard time ≤ 40% of aerobic time.
 
 ## Hard minutes
 
@@ -131,7 +212,7 @@ Logged sessions carry no per-zone data, so hard aerobic minutes are estimated fr
 
 ## Plan validation
 
-`validatePlan` checks proposed plans (from MCP or manual edits) and returns warnings, without blocking:
+`validatePlan(days, path)` checks proposed plans (from MCP or manual edits) and returns warnings, without blocking. On the bodybuilding path the aerobic half of `WEEK-BOTH-MODALITIES` is skipped, because cardio is optional there:
 
 | ID                      | Check                                                                            |
 | ----------------------- | -------------------------------------------------------------------------------- |

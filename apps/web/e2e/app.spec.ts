@@ -15,8 +15,24 @@ async function login(page: Page) {
   await page.getByLabel('Username').fill('e2e');
   await page.getByLabel('Password').fill('e2e-password-123');
   await page.getByRole('button', { name: 'Sign in' }).click();
-  await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible();
+  const nav = page.getByRole('navigation', { name: 'Main' });
+  const onboarding = page.getByRole('heading', { name: 'Choose your path' });
+  await expect(nav.or(onboarding)).toBeVisible();
+  if (await onboarding.isVisible()) await completeOnboarding(page, 'Hybrid');
+  await expect(nav).toBeVisible();
 }
+
+/** First-run setup (ADR-0013): pick a path, keep the defaults, finish. */
+async function completeOnboarding(page: Page, path: 'Hybrid' | 'Bodybuilding') {
+  await page
+    .getByRole('radiogroup', { name: 'Training path' })
+    .getByRole('radio', { name: new RegExp(path) })
+    .click();
+  for (let i = 0; i < 3; i++) await page.getByRole('button', { name: 'Continue' }).click();
+  await page.getByRole('button', { name: 'Start training' }).click();
+}
+
+const H = { 'x-requested-with': 'hybridx' };
 
 test('sign-in page is accessible and rejects a wrong password', async ({ page }) => {
   await page.goto('/');
@@ -304,4 +320,53 @@ test('compare with people my age: needs birth date and sex, then shows percentil
   await card.getByText('Sources and caveats').click();
   await expect(card.getByRole('link', { name: /Ingle L/ })).toBeVisible();
   await axe(page);
+});
+
+// Runs last: it changes the training path, then puts hybrid back for the next run.
+test('onboarding picks a path; Settings switches it; recovery is accessible', async ({ page }) => {
+  await login(page);
+  // Back to "no path chosen" so the first-run screen shows again.
+  const reset = await page.request.put('/api/settings', {
+    headers: H,
+    data: { training: { path: null } },
+  });
+  expect(reset.ok()).toBe(true);
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'Choose your path' })).toBeVisible();
+  await axe(page);
+  await expect(page.getByRole('button', { name: 'Continue' })).toBeDisabled();
+  await page
+    .getByRole('radiogroup', { name: 'Training path' })
+    .getByRole('radio', { name: /Bodybuilding/ })
+    .click();
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await page
+    .getByRole('radiogroup', { name: 'Training days per week' })
+    .getByRole('radio', { name: '4' })
+    .click();
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await expect(page.getByRole('radiogroup', { name: 'Easy cardio sessions a week' })).toBeVisible();
+  await axe(page);
+  await page.getByRole('button', { name: 'Start training' }).click();
+
+  const pathLink = page.getByRole('link', { name: /Training path: Bodybuilding/ });
+  await expect(pathLink).toBeVisible();
+  await expect(page.locator('#today-session')).toBeVisible();
+  await axe(page);
+
+  await page.getByRole('link', { name: /Muscle recovery/ }).click();
+  await expect(page.getByRole('heading', { name: 'Muscle recovery' })).toBeVisible();
+  await axe(page);
+
+  await page.goto('/settings');
+  await expect(page.getByRole('heading', { name: 'Training path' })).toBeVisible();
+  await page
+    .getByRole('radiogroup', { name: 'Training path' })
+    .getByRole('radio', { name: /Hybrid/ })
+    .click();
+  await expect(page.getByRole('heading', { name: 'Switch to Hybrid?' })).toBeVisible();
+  await page.getByRole('button', { name: 'Switch', exact: true }).click();
+  await page.goto('/');
+  await expect(page.getByRole('link', { name: /Training path: Hybrid/ })).toBeVisible();
 });

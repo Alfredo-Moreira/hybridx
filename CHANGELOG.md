@@ -4,7 +4,18 @@
 
 ## [Unreleased]
 
+### Added
+
+- Two training paths (ADR-0013): **Hybrid** or **Bodybuilding**, chosen at first run, one active at a time, switchable in Settings. Switching archives the other path's plan; history, PRs and e1RMs stay.
+- Bodybuilding path: recovery-driven split (full body / upper-lower / push-pull-legs by days a week), hypertrophy rep ranges, sets per exercise you choose, 0–2 easy cardio sessions a week, exercise variety setting. Rules `BB-TEMPLATE`, `BB-RECOVERY-SPLIT`, `BB-REST-RECOMMENDED`, `BB-CARDIO`.
+- Muscle recovery: per-muscle 0–100% from hard sets and effortful cardio; recovery screen with rings; `GET /api/recovery`; MCP `get_muscle_recovery`.
+- Progression guards from the Gravl research: `PROG-FROM-E1RM`, `PROG-CAP-JUMP`, `PROG-POSITION-DISCOUNT`, `DETRAIN-EASE`, `LOAD-EQUIPMENT-CAP` (heaviest dumbbell setting), `E1RM-REP-CAP`. Every load target explains itself ("Why this target?").
+- Logger: one-tap Easy / Ideal / Hard effort rating per exercise.
+- Research: [Gravl](docs/research/gravl.md).
+
 ### Changed
+
+- Visual refresh "Lights on": blue-black surfaces, volt pill buttons, floating pill tab bar with icons, hero workout card with weekly progress, rings for recovery, bold Barlow titles.
 
 - The MCP server no longer takes `MCP_USER`: it authenticates only with its own token and acts on the single owner account, whatever you name it. It waits for that account on a first deploy instead of exiting.
 - Deployment and runbook: the owner-account commands use the image's real path (`api/cli.js`) and load `/app/.env`.

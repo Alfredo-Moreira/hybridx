@@ -4,6 +4,7 @@ import type {
   Fatigue,
   Modality,
   MovementPattern,
+  MuscleGroup,
   SessionType,
   SetType,
   TrackingType,
@@ -49,6 +50,8 @@ export interface WorkoutSummary {
   hardLegs: boolean;
   /** 0..1 per bucket, scaled by session intensity. */
   fatigue: Fatigue;
+  /** Set-equivalents per muscle group (recovery model, docs/architecture/recommender.md#muscle-recovery). */
+  muscleLoad?: Partial<Record<MuscleGroup, number>>;
 }
 
 /** One past session of a single exercise, for progression. */

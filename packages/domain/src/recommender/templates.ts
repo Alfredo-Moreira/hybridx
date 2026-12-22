@@ -21,7 +21,43 @@ export const SESSION_INFO: Record<
   long_zone2: { title: 'Long Zone 2', intensity: 'easy', strength: false, aerobic: true },
   easy: { title: 'Easy aerobic + mobility', intensity: 'easy', strength: false, aerobic: true },
   rest: { title: 'Rest day', intensity: 'rest', strength: false, aerobic: false },
+  bb_push: {
+    title: 'Push: chest, shoulders, triceps',
+    intensity: 'moderate',
+    strength: true,
+    aerobic: false,
+  },
+  bb_pull: { title: 'Pull: back, biceps', intensity: 'moderate', strength: true, aerobic: false },
+  bb_legs: {
+    title: 'Legs: quads, hamstrings, glutes, calves',
+    intensity: 'hard',
+    strength: true,
+    aerobic: false,
+  },
+  bb_upper: {
+    title: 'Upper body hypertrophy',
+    intensity: 'moderate',
+    strength: true,
+    aerobic: false,
+  },
+  bb_lower: { title: 'Lower body hypertrophy', intensity: 'hard', strength: true, aerobic: false },
+  bb_full: {
+    title: 'Full body hypertrophy',
+    intensity: 'moderate',
+    strength: true,
+    aerobic: false,
+  },
 };
+
+/** Bodybuilding session types (ADR-0013). */
+export const BB_TYPES: ReadonlySet<SessionType> = new Set([
+  'bb_push',
+  'bb_pull',
+  'bb_legs',
+  'bb_upper',
+  'bb_lower',
+  'bb_full',
+]);
 
 export const HARD_AEROBIC: ReadonlySet<SessionType> = new Set(['intervals', 'hyrox']);
 
@@ -41,7 +77,8 @@ const BASE: Record<number, Slot[]> = {
  * (PREFER-ERG-ON-LEG-DAY), so they don't count.
  */
 export function loadsLegsHard(type: SessionType, previousDayHardLegs: boolean): boolean {
-  if (type === 'lower_heavy' || type === 'hyrox') return true;
+  if (type === 'lower_heavy' || type === 'hyrox' || type === 'bb_legs' || type === 'bb_lower')
+    return true;
   if (type === 'intervals') return !previousDayHardLegs;
   return false;
 }

@@ -2,12 +2,16 @@
 import type {
   Equipment,
   MovementPattern,
+  MuscleGroup,
   PrescriptionItem,
   SessionType,
   TrainingSettings,
 } from '@hybridx/shared';
+import type { LocalDate } from '../dates.ts';
+import { primaryGroups } from '../muscles.ts';
 import { progressExercise } from '../progression.ts';
 import type { ExerciseInfo, Exposure } from '../types.ts';
+import { BB_SETS, BB_SLOTS } from './bodybuilding.ts';
 import type { BlockRole, FiredRule, PlannedBlock } from './types.ts';
 
 export interface BuildContext {
@@ -20,11 +24,17 @@ export interface BuildContext {
   ergOnly: boolean;
   /** Prefer low-impact modalities (bike, row) for everything aerobic. */
   lowImpact: boolean;
+  /** The day being planned; enables DETRAIN-EASE. */
+  today?: LocalDate;
 }
 
-interface StrengthSlot {
+export interface StrengthSlot {
   pattern: MovementPattern;
   prefs: string[];
+  /** Fallback when no preferred exercise fits: any matching exercise for this muscle group. */
+  muscle?: MuscleGroup;
+  /** Accessory slots may rotate with the variety setting; main lifts never do. */
+  rotate?: boolean;
   sets: number;
   repsMin: number;
   repsMax: number;
@@ -301,36 +311,104 @@ function steady(
   };
 }
 
+/** Every exercise that can fill a slot, best first: preferred slugs, then pattern/muscle matches. */
+function candidates(slot: StrengthSlot, ctx: BuildContext): ExerciseInfo[] {
+  const eq = ctx.settings.equipment;
+  const bySlug = new Map(ctx.exercises.map((e) => [e.slug, e]));
+  const out: ExerciseInfo[] = [];
+  for (const slug of slot.prefs) {
+    const ex = bySlug.get(slug);
+    if (ex && available(ex, eq)) out.push(ex);
+  }
+  if (out.length) return out;
+  const fallback = slot.muscle
+    ? ctx.exercises
+        .filter(
+          (e) =>
+            e.modality === 'strength' &&
+            primaryGroups(e).includes(slot.muscle!) &&
+            (slot.pattern === 'isolation'
+              ? e.mechanic === 'isolation'
+              : e.mechanic === 'compound') &&
+            available(e, eq),
+        )
+        .sort((a, b) => a.name.localeCompare(b.name))
+    : [];
+  if (fallback.length) return fallback;
+  const byPattern = pickExercise(ctx.exercises, [], eq, slot.pattern);
+  return byPattern ? [byPattern] : [];
+}
+
+/**
+ * VARIETY: which candidate a rotating slot uses this week. Consistent never rotates; balanced
+ * alternates between the first two every two weeks; varied cycles through the first three weekly.
+ */
+export function varietyIndex(
+  variety: TrainingSettings['variety'],
+  weekIndex: number,
+  n: number,
+): number {
+  if (n <= 1 || variety === 'consistent') return 0;
+  if (variety === 'balanced') return Math.floor(weekIndex / 2) % Math.min(2, n);
+  return weekIndex % Math.min(3, n);
+}
+
 function strengthBlocks(
   type: SessionType,
   ctx: BuildContext,
   progression: FiredRule[],
 ): PlannedBlock[] {
   const out: PlannedBlock[] = [];
-  for (const group of STRENGTH[type] ?? []) {
+  const bb = type in BB_SLOTS;
+  const groups = STRENGTH[type] ?? BB_SLOTS[type] ?? [];
+  const used = new Set<string>();
+  const worked = new Map<MuscleGroup, number>();
+  for (const group of groups) {
     const items: PrescriptionItem[] = [];
     for (const slot of group) {
-      const ex = pickExercise(ctx.exercises, slot.prefs, ctx.settings.equipment, slot.pattern);
-      if (!ex) continue;
+      const options = candidates(slot, ctx).filter((e) => !used.has(e.id));
+      if (!options.length) continue;
+      const idx =
+        bb && slot.rotate ? varietyIndex(ctx.settings.variety, ctx.weekIndex, options.length) : 0;
+      const ex = options[idx]!;
+      used.add(ex.id);
+      const sets = slot.sets === BB_SETS ? ctx.settings.bbSets : slot.sets;
       const base: Partial<PrescriptionItem> = {
-        sets: slot.sets,
+        sets,
         repsMin: slot.repsMin,
         repsMax: slot.repsMax,
         rir: slot.rir,
         restS: slot.restS,
       };
+      const prim = primaryGroups(ex);
+      const position = Math.max(0, ...prim.map((g) => worked.get(g) ?? 0));
       if (ex.trackingType === 'weight_reps') {
-        const hint = progressExercise(ex, ctx.history[ex.id] ?? [], slot);
+        const hint = progressExercise(
+          ex,
+          ctx.history[ex.id] ?? [],
+          { sets, repsMin: slot.repsMin, repsMax: slot.repsMax, rir: slot.rir },
+          {
+            today: ctx.today,
+            position,
+            dumbbellMaxKg: ctx.settings.dumbbellMaxKg,
+            kettlebellMaxKg: ctx.settings.kettlebellMaxKg,
+          },
+        );
         if (hint.weightKg != null) base.weightKg = hint.weightKg;
-        base.note = hint.message;
+        if (hint.reps > slot.repsMax) base.repsMax = hint.reps;
+        base.note = hint.message.slice(0, 300);
         base.rule = hint.rule;
+        base.why = hint.why.map((w) => w.slice(0, 200)).slice(0, 8);
         if (slot.role === 'main') progression.push({ id: hint.rule, message: hint.message });
+        for (const a of hint.adjustments)
+          progression.push({ id: a.id, message: `${ex.name}: ${a.message}` });
       }
       if (ex.trackingType === 'time') {
         delete base.repsMin;
         delete base.repsMax;
         base.durationS = 45;
       }
+      for (const g of prim) worked.set(g, (worked.get(g) ?? 0) + 1);
       items.push(item(ex, base));
     }
     if (!items.length) continue;
@@ -378,6 +456,12 @@ export function buildBlocks(
   switch (type) {
     case 'lower_heavy':
     case 'full_body':
+    case 'bb_push':
+    case 'bb_pull':
+    case 'bb_legs':
+    case 'bb_upper':
+    case 'bb_lower':
+    case 'bb_full':
       blocks.push(...strengthBlocks(type, ctx, progression));
       break;
     case 'upper_strength': {

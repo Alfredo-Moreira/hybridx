@@ -201,6 +201,60 @@ describe.skipIf(!available)('API (integration)', () => {
     expect((await app.inject({ url: '/api/auth/me', headers: { cookie } })).statusCode).toBe(401);
   });
 
+  it('chooses and switches the training path; the old plan stops being active (ADR-0013)', async () => {
+    const before = (await app.inject({ url: '/api/settings', headers: { cookie } })).json();
+    expect(before.training.path).toBeNull();
+    const choose = await app.inject({
+      method: 'PUT',
+      url: '/api/settings/path',
+      headers: { ...H, cookie },
+      payload: { path: 'hybrid' },
+    });
+    expect(choose.json().training).toMatchObject({ path: 'hybrid' });
+    expect(choose.json().training.pathSince).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    const gen = await app.inject({
+      method: 'POST',
+      url: '/api/plans/generate',
+      headers: { ...H, cookie },
+      payload: { startDate: '2026-12-07', weeks: 1 },
+    });
+    expect(gen.statusCode).toBe(200);
+    expect(
+      (await app.inject({ url: '/api/plans/active', headers: { cookie } })).json(),
+    ).not.toBeNull();
+
+    const sw = await app.inject({
+      method: 'PUT',
+      url: '/api/settings/path',
+      headers: { ...H, cookie },
+      payload: { path: 'bodybuilding' },
+    });
+    expect(sw.json().training.path).toBe('bodybuilding');
+    const active = await app.inject({ url: '/api/plans/active', headers: { cookie } });
+    expect(active.body === '' || active.json() === null).toBe(true);
+    const today = await app.inject({
+      url: '/api/suggestions/today?date=2026-12-07',
+      headers: { cookie },
+    });
+    expect(today.json().rules.map((r: { id: string }) => r.id)).toContain('BB-RECOVERY-SPLIT');
+    const bad = await app.inject({
+      method: 'PUT',
+      url: '/api/settings/path',
+      headers: { ...H, cookie },
+      payload: { path: 'powerlifting' },
+    });
+    expect(bad.statusCode).toBe(400);
+  });
+
+  it('reports muscle recovery', async () => {
+    const res = await app.inject({ url: '/api/recovery', headers: { cookie } });
+    expect(res.statusCode).toBe(200);
+    const body = res.json();
+    expect(body.threshold).toBe(60);
+    expect(body.muscles).toHaveLength(10);
+    expect(body.muscles[0]).toMatchObject({ group: 'chest', recovery: 100, ready: true });
+  });
+
   it('profile and weigh-ins round-trip', async () => {
     const put = await app.inject({
       method: 'PUT',

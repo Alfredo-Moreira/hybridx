@@ -12,6 +12,7 @@ import {
   Segmented,
   inputClass,
 } from '../components/ui.tsx';
+import { PathSwitcher } from '../components/path.tsx';
 import { api } from '../lib/api.ts';
 
 const DAY_LABEL: Record<string, string> = {
@@ -34,8 +35,11 @@ function SettingsForm({ initial }: { initial: UserSettings }) {
   const qc = useQueryClient();
   const [s, setS] = useState<UserSettings>(initial);
   const save = useMutation({
-    mutationFn: (next: UserSettings) =>
-      api<UserSettings>('/api/settings', { method: 'PUT', body: next }),
+    mutationFn: (next: UserSettings) => {
+      // The path changes only through the path switcher, never with a stale form copy.
+      const { path: _path, pathSince: _since, ...training } = next.training;
+      return api<UserSettings>('/api/settings', { method: 'PUT', body: { ...next, training } });
+    },
     onSuccess: () => qc.invalidateQueries(),
   });
   const logout = useMutation({
@@ -46,6 +50,7 @@ function SettingsForm({ initial }: { initial: UserSettings }) {
     },
   });
   const t = s.training;
+  const bodybuilding = initial.training.path === 'bodybuilding';
   const setT = (patch: Partial<TrainingSettings>) => setS({ ...s, training: { ...t, ...patch } });
   const days = WEEKDAYS.map((d) => ({ value: d, label: DAY_LABEL[d]! }));
 
@@ -55,6 +60,8 @@ function SettingsForm({ initial }: { initial: UserSettings }) {
         ‹ Today
       </Link>
       <PageTitle>Settings</PageTitle>
+
+      <PathSwitcher settings={initial} />
 
       <Card className="space-y-4">
         <h2 className="font-semibold">Training week</h2>
@@ -70,37 +77,86 @@ function SettingsForm({ initial }: { initial: UserSettings }) {
           options={days}
           onChange={(d) => setT({ restDay: d })}
         />
-        <Segmented
-          label="Long or HYROX day"
-          value={t.longDay}
-          options={days}
-          onChange={(d) => setT({ longDay: d })}
-        />
-        <Segmented
-          label="Emphasis"
-          value={t.emphasis}
-          options={[
-            { value: 'strength', label: 'Strength' },
-            { value: 'balanced', label: 'Balanced' },
-            { value: 'endurance', label: 'Endurance' },
-          ]}
-          onChange={(e) => setT({ emphasis: e })}
-        />
-        <Segmented
-          label="HYROX focus"
-          value={t.hyroxFocus ? 'on' : 'off'}
-          options={[
-            { value: 'off', label: 'Off' },
-            { value: 'on', label: 'On' },
-          ]}
-          onChange={(v) => setT({ hyroxFocus: v === 'on' })}
-        />
+        {bodybuilding ? (
+          <>
+            <Segmented
+              label="Working sets per exercise"
+              value={t.bbSets}
+              options={[2, 3, 4, 5].map((n) => ({ value: n, label: String(n) }))}
+              onChange={(n) => setT({ bbSets: n })}
+            />
+            <Segmented
+              label="Easy cardio sessions a week"
+              value={t.bbCardio}
+              options={[
+                { value: 0, label: 'None' },
+                { value: 1, label: '1' },
+                { value: 2, label: '2' },
+              ]}
+              onChange={(n) => setT({ bbCardio: n })}
+            />
+            <Segmented
+              label="Exercise variety"
+              value={t.variety}
+              options={[
+                { value: 'consistent', label: 'Consistent' },
+                { value: 'balanced', label: 'Balanced' },
+                { value: 'varied', label: 'Varied' },
+              ]}
+              onChange={(v) => setT({ variety: v })}
+            />
+            <p className="-mt-2 text-xs text-ink-3">
+              Accessories rotate; main lifts never do, so progress stays easy to read.
+            </p>
+          </>
+        ) : (
+          <>
+            <Segmented
+              label="Long or HYROX day"
+              value={t.longDay}
+              options={days}
+              onChange={(d) => setT({ longDay: d })}
+            />
+            <Segmented
+              label="Emphasis"
+              value={t.emphasis}
+              options={[
+                { value: 'strength', label: 'Strength' },
+                { value: 'balanced', label: 'Balanced' },
+                { value: 'endurance', label: 'Endurance' },
+              ]}
+              onChange={(e) => setT({ emphasis: e })}
+            />
+            <Segmented
+              label="HYROX focus"
+              value={t.hyroxFocus ? 'on' : 'off'}
+              options={[
+                { value: 'off', label: 'Off' },
+                { value: 'on', label: 'On' },
+              ]}
+              onChange={(v) => setT({ hyroxFocus: v === 'on' })}
+            />
+          </>
+        )}
         <Field label="Session length (minutes)">
           <input
             className={inputClass}
             inputMode="numeric"
             value={t.sessionMinutes}
             onChange={(e) => setT({ sessionMinutes: Number(e.target.value) || 60 })}
+          />
+        </Field>
+        <Field
+          label="Heaviest dumbbell (kg, optional)"
+          hint="When the next step doesn't exist, you get more reps instead of more weight."
+        >
+          <input
+            className={`${inputClass} num`}
+            inputMode="decimal"
+            value={t.dumbbellMaxKg ?? ''}
+            onChange={(e) =>
+              setT({ dumbbellMaxKg: e.target.value.trim() ? Number(e.target.value) || null : null })
+            }
           />
         </Field>
         <fieldset>
@@ -118,7 +174,7 @@ function SettingsForm({ initial }: { initial: UserSettings }) {
                       equipment: on ? t.equipment.filter((x) => x !== eq) : [...t.equipment, eq],
                     })
                   }
-                  className={`min-h-10 rounded-full px-3 text-sm capitalize ${on ? 'bg-ink text-bg' : 'bg-surface-2'}`}
+                  className={`min-h-10 rounded-full px-3 text-sm capitalize ${on ? 'bg-yellow text-bg' : 'bg-surface-2'}`}
                 >
                   {eq.replace('_', ' ')}
                 </button>

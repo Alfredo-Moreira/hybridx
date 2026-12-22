@@ -10,6 +10,17 @@ import { Plan } from './pages/Plan.tsx';
 import { Profile, ProfileEdit } from './pages/Profile.tsx';
 import { ReviewPage, Reviews } from './pages/Reviews.tsx';
 import { Login } from './pages/Login.tsx';
+import { Onboarding } from './pages/Onboarding.tsx';
+import { Recovery } from './pages/Recovery.tsx';
+import type { UserSettings } from './lib/types.ts';
+import {
+  IconHistory,
+  IconLibrary,
+  IconPlan,
+  IconPlus,
+  IconProgress,
+  IconTrain,
+} from './components/icons.tsx';
 import { Settings } from './pages/Settings.tsx';
 import { Today } from './pages/Today.tsx';
 
@@ -17,12 +28,12 @@ import { Today } from './pages/Today.tsx';
 const Progress = lazy(() => import('./pages/Progress.tsx').then((m) => ({ default: m.Progress })));
 
 const TABS = [
-  { to: '/', label: 'Today', icon: '◐' },
-  { to: '/plan', label: 'Plan', icon: '▦' },
-  { to: '/log', label: 'Log', icon: '＋' },
-  { to: '/history', label: 'History', icon: '☰' },
-  { to: '/progress', label: 'Progress', icon: '↗' },
-  { to: '/library', label: 'Library', icon: '◎' },
+  { to: '/', label: 'Today', Icon: IconTrain },
+  { to: '/plan', label: 'Plan', Icon: IconPlan },
+  { to: '/log', label: 'Log', Icon: IconPlus },
+  { to: '/history', label: 'History', Icon: IconHistory },
+  { to: '/progress', label: 'Progress', Icon: IconProgress },
+  { to: '/library', label: 'Library', Icon: IconLibrary },
 ];
 
 function SyncBadge() {
@@ -59,36 +70,45 @@ function Shell() {
     queryFn: () => api<{ userId: string }>('/api/auth/me'),
     retry: false,
   });
+  const signedIn = me.isSuccess;
+  const settings = useQuery({
+    queryKey: ['settings'],
+    queryFn: () => api<UserSettings>('/api/settings'),
+    enabled: signedIn,
+  });
   const loc = useLocation();
   if (me.isPending) return <div className="p-6 text-ink-2">Loading…</div>;
   if (me.error instanceof ApiError && me.error.status === 401) return <Login />;
+  // Wait for settings, so the main screens never flash before onboarding.
+  if (settings.isPending) return <div className="p-6 text-ink-2">Loading…</div>;
+  // First run: choose a training path before anything else (ADR-0013).
+  if (settings.data && settings.data.training.path == null)
+    return <Onboarding settings={settings.data} />;
   const logging = loc.pathname.startsWith('/log');
   return (
     <div className="mx-auto flex min-h-dvh max-w-lg flex-col">
       <SyncBadge />
       <main
-        className={`flex-1 px-4 pt-[max(1rem,env(safe-area-inset-top))] ${logging ? 'pb-8' : 'pb-28'}`}
+        className={`flex-1 px-5 pt-[max(1rem,env(safe-area-inset-top))] ${logging ? 'pb-8' : 'pb-32'}`}
       >
         <Outlet />
       </main>
       {!logging && (
         <nav
           aria-label="Main"
-          className="fixed inset-x-0 bottom-0 border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur"
+          className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-10 mx-auto max-w-md rounded-full border border-line/60 bg-surface-2/90 p-1.5 backdrop-blur-xl"
         >
-          <ul className="mx-auto flex max-w-lg">
+          <ul className="flex">
             {TABS.map((t) => (
               <li key={t.to} className="flex-1">
                 <NavLink
                   to={t.to}
                   end={t.to === '/'}
                   className={({ isActive }) =>
-                    `flex min-h-14 flex-col items-center justify-center text-xs font-semibold ${isActive ? 'text-ink' : 'text-ink-3'}`
+                    `flex min-h-13 flex-col items-center justify-center gap-0.5 rounded-full text-[0.7rem] font-semibold transition-colors duration-[120ms] ${isActive ? 'bg-surface-3 text-ink' : 'text-ink-3'}`
                   }
                 >
-                  <span aria-hidden className="text-lg leading-none">
-                    {t.icon}
-                  </span>
+                  <t.Icon size={22} />
                   {t.label}
                 </NavLink>
               </li>
@@ -120,6 +140,7 @@ export const router = createBrowserRouter([
       },
       { path: 'library', element: <Library /> },
       { path: 'settings', element: <Settings /> },
+      { path: 'recovery', element: <Recovery /> },
       { path: 'profile', element: <Profile /> },
       { path: 'profile/edit', element: <ProfileEdit /> },
       { path: 'reviews', element: <Reviews /> },

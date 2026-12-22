@@ -53,7 +53,7 @@ export function NewReviewCard() {
   return (
     <Link
       to={`/reviews/${r.id}`}
-      className="block rounded-2xl border-l-4 border-blue bg-surface p-4"
+      className="block rounded-card border-l-4 border-blue bg-surface p-4"
       aria-label={`New review: ${r.title}`}
     >
       <p className="text-sm text-ink-2">New review from {r.author}</p>
@@ -210,7 +210,7 @@ export function SuggestionCard({ s, reviewId }: { s: ReviewSuggestion; reviewId:
       </div>
 
       {s.athleteNote && (
-        <p className="mt-3 rounded-xl bg-surface-2 p-3 text-sm whitespace-pre-line">
+        <p className="mt-3 rounded-cell bg-surface-2 p-3 text-sm whitespace-pre-line">
           <span className="block text-xs text-ink-2">Your reply</span>
           {s.athleteNote}
         </p>

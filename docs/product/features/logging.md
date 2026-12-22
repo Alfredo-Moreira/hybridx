@@ -47,6 +47,7 @@ Every set can also have: `set_type` (warmup | working | drop | failure), `rpe` (
 - **Plate calculator:** for barbell exercises (bar 20 kg by default, configurable; plates 25/20/15/10/5/2.5/1.25).
 - **Warm-up generator:** for the first heavy compound lift, 40/60/80% × 5/3/1 of the working weight.
 - **Undo:** a snackbar for 5 s after deleting a set or block.
+- **Effort in one tap:** once a working set of an exercise is ticked off, "Could you do more?" offers **Easy / Ideal / Hard**. Easy sets RIR 3 and Ideal RIR 2 on every completed working set; Hard sets RIR 0 on the last one (it went to failure) and RIR 1 on the rest. Tapping again replaces the rating; sets with an RPE keep it. Typing RIR per set still works.
 - **Over-logging is allowed:** extra sets or reps beyond the plan are never blocked.
 - **Block timer:** counts down for EMOM/AMRAP/intervals and up for For Time, with a round counter.
 

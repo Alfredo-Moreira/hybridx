@@ -70,20 +70,21 @@ These come from the [MCP research](../research/fitness-apps.md#fitness-mcp-serve
 
 ### Read
 
-| Tool                         | Input                                                    | Returns                                                                                                     |
-| ---------------------------- | -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `get_athlete_context`        | –                                                        | Same as the context resource                                                                                |
-| `get_training_summary`       | `weeks` 1–12                                             | Per week: sessions by type, strength vs aerobic minutes, hard-set counts by muscle, load, 80/20 split, PRs  |
-| `get_workouts`               | `from`, `to`, `detail?`, `limit` ≤ 50                    | Workout summaries, or full blocks and sets                                                                  |
-| `get_exercise_history`       | `exercise` (slug or name), `limit`                       | Sets per exposure, best e1RM per day                                                                        |
-| `get_personal_records`       | `exercise?`, `kind?`                                     | PR list                                                                                                     |
-| `get_training_load`          | `days` 7–180                                             | Daily load, acute/chronic, monotony, strain, ACWR trend                                                     |
-| `get_readiness_trend`        | `days` 7–90                                              | Entries plus the rolling mean                                                                               |
-| `get_reviews`                | `limit` 1–10                                             | Recent reviews with each suggestion's status and the athlete's replies (read this before writing a new one) |
-| `get_bodyweight_trend`       | `days` 7–730                                             | Weigh-ins (kg) with a 7-day mean, latest value and 30-day change                                            |
-| `suggest_workout`            | `date?`, `time_available_min?`, `equipment?`, `focus?`   | Rule-based suggestion plus fired rules (no side effects)                                                    |
-| `get_progression_suggestion` | `exercise`, `rep_range?`                                 | Next load and reps plus the rule                                                                            |
-| `search_exercises`           | `query?`, `pattern?`, `modality?`, `equipment?`, `limit` | Matches                                                                                                     |
+| Tool                         | Input                                                    | Returns                                                                                                                    |
+| ---------------------------- | -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `get_athlete_context`        | –                                                        | Same as the context resource                                                                                               |
+| `get_training_summary`       | `weeks` 1–12                                             | Per week: sessions by type, strength vs aerobic minutes, hard-set counts by muscle, load, 80/20 split, PRs                 |
+| `get_workouts`               | `from`, `to`, `detail?`, `limit` ≤ 50                    | Workout summaries, or full blocks and sets                                                                                 |
+| `get_exercise_history`       | `exercise` (slug or name), `limit`                       | Sets per exposure, best e1RM per day                                                                                       |
+| `get_personal_records`       | `exercise?`, `kind?`                                     | PR list                                                                                                                    |
+| `get_training_load`          | `days` 7–180                                             | Daily load, acute/chronic, monotony, strain, ACWR trend                                                                    |
+| `get_readiness_trend`        | `days` 7–90                                              | Entries plus the rolling mean                                                                                              |
+| `get_reviews`                | `limit` 1–10                                             | Recent reviews with each suggestion's status and the athlete's replies (read this before writing a new one)                |
+| `get_bodyweight_trend`       | `days` 7–730                                             | Weigh-ins (kg) with a 7-day mean, latest value and 30-day change                                                           |
+| `get_muscle_recovery`        | –                                                        | Recovery per muscle group (0–100%), hours since trained, ready at ≥ 60% ([ADR-0013](decisions/0013-two-training-paths.md)) |
+| `suggest_workout`            | `date?`, `time_available_min?`, `equipment?`, `focus?`   | Rule-based suggestion for the active training path, plus fired rules and each load's `why` (no side effects)               |
+| `get_progression_suggestion` | `exercise`, `rep_range?`                                 | Next load and reps, the rule, load guards and `why` lines                                                                  |
+| `search_exercises`           | `query?`, `pattern?`, `modality?`, `equipment?`, `limit` | Matches                                                                                                                    |
 
 ### Write (dry-run by default)
 
@@ -91,7 +92,7 @@ These come from the [MCP research](../research/fitness-apps.md#fitness-mcp-serve
 | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `create_exercise`  | Inserts an exercise with `source=assistant`, `status=review`                                                                                                                                     |
 | `propose_workout`  | Creates a `workout` draft for a date. Accepting it puts it on the plan for that day, so it becomes Today's session                                                                               |
-| `propose_plan`     | Creates a `plan` draft (1–8 weeks of planned sessions), validated against the recommender's week invariants; violations come back as warnings                                                    |
+| `propose_plan`     | Creates a `plan` draft (1–8 weeks of planned sessions), validated against the recommender's week invariants for the active training path; violations come back as warnings                       |
 | `log_workout`      | Records a completed workout from structured JSON, e.g. to backfill training done elsewhere. Validated like the API                                                                               |
 | `record_readiness` | Upserts today's (or a given day's) readiness entry                                                                                                                                               |
 | `post_review`      | Stores a review: period, title, summary, highlights, 1–8 suggestions (category, title, detail, optional exercise, target and pending draft id) ([ADR-0011](decisions/0011-assistant-reviews.md)) |

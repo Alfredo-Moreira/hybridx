@@ -1,6 +1,13 @@
 // Pure helpers for the workout document being logged (docs/product/features/logging.md).
 import type { Suggestion } from '@hybridx/domain';
-import type { BlockKind, SetLog, WorkoutBlock, WorkoutDocument } from '@hybridx/shared';
+import { EFFORT_RIR } from '@hybridx/shared';
+import type {
+  BlockKind,
+  EffortRating,
+  SetLog,
+  WorkoutBlock,
+  WorkoutDocument,
+} from '@hybridx/shared';
 import { uuidv7 } from 'uuidv7';
 
 function blankSet(exerciseId: string, position: number, extra: Partial<SetLog> = {}): SetLog {
@@ -216,4 +223,45 @@ export function setActiveId(id: string | null): void {
   } catch {
     // private mode: the workout still lives in IndexedDB
   }
+}
+
+/**
+ * One-tap effort ("Could you do more?") for an exercise, instead of typing RIR per set.
+ * Easy = RIR 3, Ideal = RIR 2 on every completed working set; Hard = RIR 0 on the last
+ * completed working set (it went to failure) and RIR 1 on the rest. Tapping again replaces the
+ * rating; sets with an RPE keep it. See docs/product/features/logging.md.
+ */
+export function rateEffort(
+  doc: WorkoutDocument,
+  blockId: string,
+  exerciseId: string,
+  rating: EffortRating,
+): WorkoutDocument {
+  return mapBlock(doc, blockId, (b) => {
+    const working = b.sets.filter(
+      (s) => s.exerciseId === exerciseId && s.completed && s.setType !== 'warmup',
+    );
+    const last = working.at(-1)?.id;
+    const rated = new Set(working.filter((s) => s.rpe == null).map((s) => s.id));
+    return {
+      ...b,
+      sets: b.sets.map((s) => {
+        if (!rated.has(s.id)) return s;
+        const rir = rating === 'hard' ? (s.id === last ? 0 : 1) : EFFORT_RIR[rating];
+        return { ...s, rir };
+      }),
+    };
+  });
+}
+
+/** The effort rating that matches the last completed working set, if any. */
+export function currentEffort(block: WorkoutBlock, exerciseId: string): EffortRating | null {
+  const last = block.sets
+    .filter((s) => s.exerciseId === exerciseId && s.completed && s.setType !== 'warmup')
+    .at(-1);
+  if (last?.rir == null) return null;
+  if (last.rir === 0) return 'hard';
+  if (last.rir === 2) return 'ideal';
+  if (last.rir >= 3) return 'easy';
+  return null;
 }

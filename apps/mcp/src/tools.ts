@@ -310,6 +310,18 @@ export function createServer(ctx: Ctx, version: string): McpServer {
   );
 
   server.registerTool(
+    'get_muscle_recovery',
+    {
+      title: 'Muscle recovery',
+      description:
+        'Recovery per muscle group now (0–100%, from hard sets and effortful cardio of the last 14 days), hours since each was trained, and whether it is ready (≥ 60%). Read-only.',
+      inputSchema: z.object({}),
+      annotations: READ,
+    },
+    safe(async () => core.muscleRecoveryNow(ctx)),
+  );
+
+  server.registerTool(
     'suggest_workout',
     {
       title: 'Suggest workout',
@@ -457,7 +469,7 @@ export function createServer(ctx: Ctx, version: string): McpServer {
       title: 'Propose plan',
       description:
         'Propose a 1–8 week plan as session types per day (blocks optional; omitted blocks come from the rule engine). ' +
-        'Checked against the week invariants (no back-to-back hard-legs days, ≤ 2 hard aerobic sessions/week, a rest day, both modalities). Creates a draft.',
+        'Checked against the week invariants for the active training path (hybrid: no back-to-back hard-legs days, ≤ 2 hard aerobic sessions/week, a rest day, both modalities; bodybuilding: aerobic work optional). Creates a draft.',
       inputSchema: z.object({
         start_date: localDate,
         rationale: z.string().max(4000),
@@ -473,6 +485,7 @@ export function createServer(ctx: Ctx, version: string): McpServer {
       const out = [];
       const warnings = core.planWarnings(
         days.map((d) => ({ day: d.day, sessionType: d.session_type })),
+        core.effectivePath(await core.getSettings(ctx)),
       );
       for (const d of days) {
         let blocks: PlannedBlock[] = byType.get(d.session_type) ?? [];

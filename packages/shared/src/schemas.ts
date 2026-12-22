@@ -11,6 +11,8 @@ import {
   SESSION_TYPES,
   SET_TYPES,
   TRACKING_TYPES,
+  TRAINING_PATHS,
+  VARIETY_LEVELS,
   WEEKDAYS,
 } from './enums.ts';
 
@@ -97,6 +99,8 @@ export const prescriptionItemSchema = z.object({
   note: z.string().max(300).optional(),
   /** Recommender rule that produced the load/rep target, e.g. PROG-DOUBLE-UP. */
   rule: z.string().max(40).optional(),
+  /** "Why this load today?": the inputs and adjustments behind the target, one line each. */
+  why: z.array(z.string().max(200)).max(8).optional(),
 });
 export type PrescriptionItem = z.infer<typeof prescriptionItemSchema>;
 
@@ -167,6 +171,10 @@ export type ReadinessInput = z.infer<typeof readinessInputSchema>;
 // ---------------------------------------------------------------- settings
 
 export const trainingSettingsSchema = z.object({
+  /** Active training path (ADR-0013). Null until the athlete picks one at onboarding. */
+  path: z.enum(TRAINING_PATHS).nullable().default(null),
+  /** Day the current path became active. */
+  pathSince: localDate.nullable().default(null),
   daysPerWeek: z.number().int().min(3).max(6).default(5),
   restDay: z.enum(WEEKDAYS).default('sun'),
   longDay: z.enum(WEEKDAYS).default('sat'),
@@ -176,6 +184,15 @@ export const trainingSettingsSchema = z.object({
   sessionMinutes: z.number().int().min(20).max(180).default(60),
   barKg: z.number().min(5).max(30).default(20),
   deloadEvery: z.number().int().min(3).max(8).default(4),
+  /** Bodybuilding path: working sets per exercise (Gravl-style: the athlete owns volume). */
+  bbSets: z.number().int().min(2).max(5).default(3),
+  /** Bodybuilding path: easy Zone 2 sessions a week for heart health (0 turns them off). */
+  bbCardio: z.number().int().min(0).max(2).default(2),
+  /** Bodybuilding path: how often accessory exercises rotate. */
+  variety: z.enum(VARIETY_LEVELS).default('balanced'),
+  /** Heaviest dumbbell / kettlebell available (per hand); null = no limit (LOAD-EQUIPMENT-CAP). */
+  dumbbellMaxKg: z.number().min(1).max(100).nullable().default(null),
+  kettlebellMaxKg: z.number().min(1).max(100).nullable().default(null),
 });
 export type TrainingSettings = z.infer<typeof trainingSettingsSchema>;
 

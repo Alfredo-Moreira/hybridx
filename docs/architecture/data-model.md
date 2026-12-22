@@ -257,5 +257,6 @@ erDiagram
   - `readiness_entry(user_id, day)` (unique)
   - `exercise` name trigram, for search (`pg_trgm`)
 - **Deletion:** deleting a workout cascades to its blocks and sets.
+- **Training path:** `user_settings.settings.training.path` (`hybrid` | `bodybuilding`, null until onboarding) and `pathSince`, plus the bodybuilding settings `bbSets`, `bbCardio`, `variety` and the equipment limits `dumbbellMaxKg`, `kettlebellMaxKg`. A plan stores the path it was built for in `plan.meta.path`; switching path archives the active plan ([ADR-0013](decisions/0013-two-training-paths.md)). Session types `bb_*` are plain text in `planned_session.session_type` and `workout.session_type`, so no migration was needed. Muscle recovery is computed from the log and never stored.
 - **Settings vs profile:** `user_settings.settings` (JSONB) is how the athlete trains; `profile` is who they are. Migration `0001` moved `bodyweightKg` and `birthDate` out of the settings JSON into `profile` and a first `weigh_in`.
 - **Photos:** the row holds metadata; the JPEG lives in the photo store under `storage_key` ([ADR-0010](decisions/0010-progress-photo-storage.md)). One photo per plan, phase and pose (unique); retaking replaces it.

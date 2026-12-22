@@ -107,6 +107,7 @@ describe.skipIf(!available)('MCP server (integration)', () => {
         'export_data',
         'get_athlete_context',
         'get_bodyweight_trend',
+        'get_muscle_recovery',
         'get_exercise_history',
         'get_personal_records',
         'get_progression_suggestion',

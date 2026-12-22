@@ -197,7 +197,7 @@ export function BodyweightChartCard({ units }: { units: Units }) {
                         const r = active ? (payload?.[0]?.payload as (typeof rows)[number]) : null;
                         if (!r) return null;
                         return (
-                          <div className="rounded-xl border border-line bg-surface px-3 py-2 text-sm">
+                          <div className="rounded-cell border border-line bg-surface px-3 py-2 text-sm">
                             <p className="text-ink-2">{fmtDay(r.day)}</p>
                             <p className="num font-semibold">
                               {r.weight} {u}

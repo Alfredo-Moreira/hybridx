@@ -1,5 +1,7 @@
 import type { Fatigue, SessionType, WorkoutDocument } from '@hybridx/shared';
 import { toLocalDate } from './dates.ts';
+import { addAerobicLoad, addSetLoad, roundLoadMap } from './muscles.ts';
+import type { MuscleLoad } from './muscles.ts';
 import type { ExerciseInfo, Intensity, WorkoutSummary } from './types.ts';
 
 const INTENSITY_FACTOR: Record<Intensity, number> = { easy: 0.3, moderate: 0.7, hard: 1 };
@@ -11,6 +13,12 @@ const TYPE_INTENSITY: Partial<Record<SessionType, Intensity>> = {
   hyrox: 'hard',
   upper_strength: 'moderate',
   full_body: 'moderate',
+  bb_push: 'moderate',
+  bb_pull: 'moderate',
+  bb_legs: 'hard',
+  bb_upper: 'moderate',
+  bb_lower: 'hard',
+  bb_full: 'moderate',
   zone2: 'easy',
   long_zone2: 'easy',
   easy: 'easy',
@@ -49,6 +57,8 @@ export function summarizeWorkout(
   let aerobicS = 0;
   let strengthSets = 0;
   const fatigue: Fatigue = { legs: 0, upper_push: 0, upper_pull: 0, aerobic: 0 };
+  const muscleLoad: MuscleLoad = {};
+  const aerobicByEx: Array<{ ex: ExerciseInfo; s: number }> = [];
 
   for (const block of w.blocks) {
     const conditioningBlock = ['emom', 'amrap', 'for_time', 'intervals', 'steady'].includes(
@@ -64,8 +74,14 @@ export function summarizeWorkout(
           fatigue[k] = Math.max(fatigue[k], ex.fatigue[k]);
         }
       }
-      if (isAerobicExercise(ex)) blockAerobicS += set.durationS ?? 0;
-      else if (set.setType !== 'warmup') strengthSets += 1;
+      if (isAerobicExercise(ex)) {
+        blockAerobicS += set.durationS ?? 0;
+        // An untimed station set (wall balls, sled) counts as about 2 minutes of work.
+        if (set.setType !== 'warmup') aerobicByEx.push({ ex, s: set.durationS ?? 120 });
+      } else if (set.setType !== 'warmup') {
+        strengthSets += 1;
+        addSetLoad(muscleLoad, ex);
+      }
     }
     // A timed conditioning block counts its whole result time (or cap) as aerobic.
     const blockTime =
@@ -94,6 +110,8 @@ export function summarizeWorkout(
     fatigue[k] = Math.round(fatigue[k] * factor * 100) / 100;
   }
 
+  for (const { ex, s } of aerobicByEx) addAerobicLoad(muscleLoad, ex, s / 60, intensity);
+
   const hardShare =
     intensity === 'hard' ? (w.sessionType ? (HARD_SHARE[w.sessionType] ?? 0.5) : 0.5) : 0;
 
@@ -112,5 +130,6 @@ export function summarizeWorkout(
     hardAerobicMin: Math.round(aerobicMin * hardShare),
     hardLegs: intensity !== 'easy' && fatigue.legs >= 0.6,
     fatigue,
+    muscleLoad: roundLoadMap(muscleLoad),
   };
 }

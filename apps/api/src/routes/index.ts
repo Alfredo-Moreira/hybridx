@@ -6,7 +6,7 @@ import {
   userSettingsSchema,
   uuid,
 } from '@hybridx/shared';
-import { EQUIPMENT, EXERCISE_STATUSES } from '@hybridx/shared';
+import { EQUIPMENT, EXERCISE_STATUSES, TRAINING_PATHS } from '@hybridx/shared';
 import { sql } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
@@ -68,6 +68,12 @@ export async function registerRoutes(app: FastifyInstance): Promise<void> {
   app.put('/api/settings', async (req) =>
     core.updateSettings(app.requireUser(req), userSettingsSchema.partial().parse(req.body)),
   );
+
+  app.put('/api/settings/path', async (req) => {
+    const b = z.object({ path: z.enum(TRAINING_PATHS) }).parse(req.body);
+    return core.setTrainingPath(app.requireUser(req), b.path);
+  });
+  app.get('/api/recovery', async (req) => core.muscleRecoveryNow(app.requireUser(req)));
 
   // ------------------------------------------------------------------ profile and bodyweight
   app.get('/api/profile', async (req) => core.profileSummary(app.requireUser(req)));

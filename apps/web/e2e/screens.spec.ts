@@ -93,7 +93,7 @@ test('screens', async ({ page }) => {
       data: { day: addDays(today, -i), sleep: 4, soreness: 4, energy: 4, restingHr },
     });
 
-  for (const path of ['/', '/plan', '/log', '/progress', '/profile']) {
+  for (const path of ['/', '/plan', '/log', '/progress', '/profile', '/recovery', '/settings']) {
     await page.goto(path);
     await page.waitForTimeout(800);
     const name = path === '/' ? 'today' : path.slice(1);
@@ -118,4 +118,25 @@ test('screens', async ({ page }) => {
     .click();
   await page.getByRole('heading', { name: 'Suggestions' }).waitFor();
   await page.screenshot({ path: `${OUT}/review.png`, fullPage: true });
+
+  // Training paths (ADR-0013): first-run picker, then Today and a started session on each path.
+  await page.request.put('/api/settings', { headers: H, data: { training: { path: null } } });
+  await page.goto('/');
+  await page.getByRole('heading', { name: 'Choose your path' }).waitFor();
+  await page.getByRole('radio', { name: /Bodybuilding/ }).click();
+  await page.screenshot({ path: `${OUT}/onboarding.png`, fullPage: true });
+  for (const path of ['bodybuilding', 'hybrid'] as const) {
+    await page.request.put('/api/settings/path', { headers: H, data: { path } });
+    await page.goto('/');
+    await page.locator('#today-session').waitFor();
+    await page.waitForTimeout(600);
+    await page.screenshot({ path: `${OUT}/today-${path}.png`, fullPage: true });
+    const start = page.getByRole('button', { name: 'Start session' });
+    if (await start.isVisible()) {
+      await start.click();
+      await page.getByRole('button', { name: 'Finish', exact: true }).waitFor();
+      await page.screenshot({ path: `${OUT}/log-${path}.png`, fullPage: true });
+      await page.goto('/');
+    }
+  }
 });

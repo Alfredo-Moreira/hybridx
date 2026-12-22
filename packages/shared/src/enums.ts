@@ -75,6 +75,13 @@ export const SESSION_TYPES = [
   'long_zone2',
   'easy',
   'rest',
+  // Bodybuilding path (ADR-0013): muscle-focused hypertrophy sessions.
+  'bb_push',
+  'bb_pull',
+  'bb_legs',
+  'bb_upper',
+  'bb_lower',
+  'bb_full',
 ] as const;
 export type SessionType = (typeof SESSION_TYPES)[number];
 
@@ -93,3 +100,35 @@ export type Emphasis = (typeof EMPHASES)[number];
 export const FATIGUE_BUCKETS = ['legs', 'upper_push', 'upper_pull', 'aerobic'] as const;
 export type FatigueBucket = (typeof FATIGUE_BUCKETS)[number];
 export type Fatigue = Record<FatigueBucket, number>;
+
+/** Training path (ADR-0013). Exactly one is active; the athlete can switch at any time. */
+export const TRAINING_PATHS = ['hybrid', 'bodybuilding'] as const;
+export type TrainingPath = (typeof TRAINING_PATHS)[number];
+
+/**
+ * Muscle groups for the recovery model and the recovery map. The catalogue's muscle names
+ * (free-exercise-db vocabulary) map onto these in packages/domain/src/muscles.ts.
+ */
+export const MUSCLE_GROUPS = [
+  'chest',
+  'back',
+  'shoulders',
+  'biceps',
+  'triceps',
+  'core',
+  'quads',
+  'hamstrings',
+  'glutes',
+  'calves',
+] as const;
+export type MuscleGroup = (typeof MUSCLE_GROUPS)[number];
+
+/** How often accessory exercises rotate (bodybuilding path). Main lifts never rotate. */
+export const VARIETY_LEVELS = ['consistent', 'balanced', 'varied'] as const;
+export type VarietyLevel = (typeof VARIETY_LEVELS)[number];
+
+/** One-tap effort answer to "Could you do more?", an alternative to RIR/RPE. */
+export const EFFORT_RATINGS = ['easy', 'ideal', 'hard'] as const;
+export type EffortRating = (typeof EFFORT_RATINGS)[number];
+/** Reps in reserve each effort rating stands for. */
+export const EFFORT_RIR: Record<EffortRating, number> = { easy: 3, ideal: 2, hard: 0 };

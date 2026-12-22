@@ -52,7 +52,7 @@ function DayRow({
   return (
     <li>
       <details
-        className={`rounded-2xl bg-surface ${isToday ? 'ring-2 ring-ink' : ''}`}
+        className={`rounded-card bg-surface ${isToday ? 'ring-2 ring-yellow' : ''}`}
         open={isToday && !rest}
       >
         <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 px-4 py-3">

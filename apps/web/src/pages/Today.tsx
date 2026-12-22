@@ -4,10 +4,22 @@ import { Link, useNavigate } from 'react-router';
 import { Glyph } from '../components/Brand.tsx';
 import { NewReviewCard } from '../components/reviews.tsx';
 import { BlockList } from '../components/session.tsx';
-import { Button, Card, ErrorNote, Field, Segmented, inputClass } from '../components/ui.tsx';
+import { PATH_INFO } from '../components/path.tsx';
+import {
+  Button,
+  Card,
+  ErrorNote,
+  Field,
+  Ring,
+  Segmented,
+  inputClass,
+  recoveryColor,
+} from '../components/ui.tsx';
 import { api } from '../lib/api.ts';
-import { fmtDay, modalityColor, todayLocal } from '../lib/format.ts';
+import { fmtDay, modalityColor, startOfWeekLocal, todayLocal } from '../lib/format.ts';
 import { getLocal, saveLocal } from '../lib/outbox.ts';
+import type { WorkoutDocument } from '@hybridx/shared';
+import { MUSCLE_LABEL, overallRecovery, useRecovery } from './Recovery.tsx';
 import type {
   Draft,
   ProfileSummary,
@@ -50,7 +62,7 @@ function ReadinessCheck({ day }: { day: string }) {
       <Card className="flex items-center justify-between">
         <div>
           <p className="text-sm text-ink-2">Readiness</p>
-          <p className="font-display text-3xl font-bold num">
+          <p className="text-3xl font-bold num">
             {todayEntry.score}
             <span className="ml-2 font-sans text-base font-medium text-ink-2">
               {BAND_TEXT[todayEntry.band]}
@@ -139,7 +151,7 @@ function Drafts() {
   });
   if (!q.data?.drafts.length) return null;
   return (
-    <Card className="border-l-4 border-blue">
+    <Card className="border-2 border-blue/60">
       <h2 className="font-semibold">From your assistant</h2>
       <ul className="mt-2 space-y-4">
         {q.data.drafts.map((d) => (
@@ -183,6 +195,77 @@ function Drafts() {
   );
 }
 
+/** This week's training days as segments: done in volt, the rest dim (Gravl-style progress). */
+function WeekBar({ target }: { target: number }) {
+  const monday = startOfWeekLocal();
+  const q = useQuery({
+    queryKey: ['workouts', 'week', monday],
+    queryFn: () => api<WorkoutDocument[]>(`/api/workouts?from=${monday}T00:00:00Z&limit=50`),
+  });
+  const done = new Set((q.data ?? []).map((w) => w.startedAt.slice(0, 10))).size;
+  return (
+    <div>
+      <p className="flex justify-between text-sm">
+        <span className="font-semibold">This week</span>
+        <span className="text-ink-2 num">
+          {Math.min(done, target)} of {target} workouts
+        </span>
+      </p>
+      <div className="mt-2 flex gap-1.5" aria-hidden>
+        {Array.from({ length: target }, (_, i) => (
+          <span
+            key={i}
+            className={`h-2 flex-1 rounded-full ${i < done ? 'bg-yellow' : i === done ? 'bg-ink' : 'bg-surface-3'}`}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+const SESSION_KIND: Record<string, string> = {
+  lower_heavy: 'Strength',
+  upper_strength: 'Strength',
+  full_body: 'Strength',
+  intervals: 'Intervals',
+  hyrox: 'HYROX',
+  zone2: 'Zone 2',
+  long_zone2: 'Zone 2',
+  easy: 'Easy cardio',
+  rest: 'Recovery',
+  bb_push: 'Push day',
+  bb_pull: 'Pull day',
+  bb_legs: 'Leg day',
+  bb_upper: 'Upper body',
+  bb_lower: 'Lower body',
+  bb_full: 'Full body',
+};
+
+function RecoveryStrip() {
+  const q = useRecovery();
+  if (!q.data) return null;
+  const overall = overallRecovery(q.data);
+  const low = [...q.data.muscles].sort((a, b) => a.recovery - b.recovery).slice(0, 3);
+  return (
+    <Link
+      to="/recovery"
+      className="flex items-center gap-4 rounded-card bg-surface p-4"
+      aria-label={`Muscle recovery: ${overall}% overall. Open details`}
+    >
+      <Ring value={overall} size={52} color={recoveryColor(overall)} label="" />
+      <span className="flex-1">
+        <span className="block font-semibold">Muscle recovery</span>
+        <span className="block text-sm text-ink-2">
+          Lowest: {low.map((m) => `${MUSCLE_LABEL[m.group]} ${m.recovery}%`).join(' · ')}
+        </span>
+      </span>
+      <span aria-hidden className="text-xl text-ink-3">
+        ›
+      </span>
+    </Link>
+  );
+}
+
 export function Today() {
   const day = todayLocal();
   const navigate = useNavigate();
@@ -200,6 +283,7 @@ export function Today() {
     queryFn: () => api<Suggestion>(`/api/suggestions/today?date=${day}`),
   });
   const units = settings.data?.unitSystem ?? 'metric';
+  const path = settings.data?.training.path ?? 'hybrid';
 
   useEffect(() => {
     const id = getActiveId();
@@ -215,13 +299,21 @@ export function Today() {
   };
 
   const s = suggestion.data;
+  const exercises = s ? s.blocks.reduce((n, b) => n + b.prescription.items.length, 0) : 0;
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between pt-1">
-        <p className="flex items-center gap-2 text-ink-2">
-          <Glyph size={22} />
-          {fmtDay(day)}
-        </p>
+      <div className="flex items-center justify-between gap-2 pt-1">
+        <div className="flex items-center gap-2">
+          <Link
+            to="/settings"
+            className="inline-flex min-h-10 items-center gap-2 rounded-full bg-surface-3 pr-4 pl-3 text-sm font-semibold"
+            aria-label={`Training path: ${PATH_INFO[path].name}. Change in Settings`}
+          >
+            <Glyph size={18} />
+            {PATH_INFO[path].name}
+          </Link>
+          <span className="text-sm text-ink-2">{fmtDay(day)}</span>
+        </div>
         <Link
           to="/profile"
           className="inline-flex min-h-12 min-w-12 items-center justify-center"
@@ -229,21 +321,23 @@ export function Today() {
         >
           <span
             aria-hidden
-            className="flex h-9 w-9 items-center justify-center rounded-full bg-surface-2 font-display text-lg font-bold"
+            className="flex h-10 w-10 items-center justify-center rounded-full bg-surface-3 text-lg font-bold"
           >
             {profile.data?.profile?.displayName.slice(0, 1).toUpperCase() ?? '·'}
           </span>
         </Link>
       </div>
+      {settings.data && <WeekBar target={settings.data.training.daysPerWeek} />}
+
       {profile.data && !profile.data.profile && (
-        <Card className="flex items-center justify-between gap-3 border-l-4 border-yellow">
+        <Card className="flex items-center justify-between gap-3">
           <p>
             <span className="block font-semibold">Create your profile</span>
             <span className="text-sm text-ink-2">Name, height, goal and a first weigh-in.</span>
           </p>
           <Link
             to="/profile/edit?setup=1"
-            className="inline-flex min-h-12 shrink-0 items-center rounded-xl bg-ink px-4 font-semibold text-bg"
+            className="inline-flex min-h-12 shrink-0 items-center rounded-full bg-yellow px-5 font-semibold text-bg"
           >
             Start
           </Link>
@@ -251,7 +345,7 @@ export function Today() {
       )}
 
       {activeTitle && (
-        <Card className="flex items-center justify-between border-l-4 border-green">
+        <Card className="flex items-center justify-between border-2 border-amber">
           <p>
             <span className="font-semibold">{activeTitle}</span> is in progress
           </p>
@@ -259,36 +353,55 @@ export function Today() {
         </Card>
       )}
 
-      <ReadinessCheck day={day} />
-      <NewReviewCard />
-      <Drafts />
-
       <ErrorNote error={suggestion.error} />
       {s && (
-        <section aria-labelledby="today-session">
-          <div
-            className="h-2 rounded-full"
-            style={{ background: modalityColor(s.sessionType) }}
-            aria-hidden
-          />
-          <h1
-            id="today-session"
-            className="mt-3 font-display text-5xl leading-[0.95] font-bold tracking-tight"
-          >
-            {s.title}
-          </h1>
-          {s.sessionType !== 'rest' && (
-            <p className="mt-2 text-ink-2 num">About {s.estimatedMinutes} min</p>
-          )}
+        <section aria-labelledby="today-session" className="space-y-3">
+          <div className="relative overflow-hidden rounded-card bg-surface p-5">
+            <span
+              aria-hidden
+              className="absolute -top-16 -right-16 h-48 w-48 rounded-full opacity-25 blur-3xl"
+              style={{ background: modalityColor(s.sessionType) }}
+            />
+            <p className="eyebrow relative flex items-center gap-2 text-yellow">
+              <span className="rounded-full bg-yellow px-2 py-0.5 text-bg">Today</span>
+              {SESSION_KIND[s.sessionType] ?? s.sessionType}
+            </p>
+            <h1
+              id="today-session"
+              className="relative mt-3 text-[2rem] leading-[1.05] font-bold tracking-tight"
+            >
+              {s.title}
+            </h1>
+            {s.sessionType !== 'rest' && (
+              <p className="relative mt-2 text-ink-2 num">
+                About {s.estimatedMinutes} min
+                {exercises > 0 && ` • ${exercises} exercise${exercises === 1 ? '' : 's'}`}
+              </p>
+            )}
+            <div className="relative mt-5 flex gap-2">
+              {s.sessionType !== 'rest' && (
+                <Button className="flex-1" onClick={() => void start()}>
+                  Start session
+                </Button>
+              )}
+              <Button
+                variant="secondary"
+                className={s.sessionType === 'rest' ? 'flex-1' : ''}
+                onClick={() => navigate('/log?empty=1')}
+              >
+                Log something else
+              </Button>
+            </div>
+          </div>
 
-          {s.blocks.length > 0 && <BlockList blocks={s.blocks} units={units} className="mt-4" />}
+          {s.blocks.length > 0 && <BlockList blocks={s.blocks} units={units} />}
 
-          <details className="mt-4 rounded-2xl bg-surface p-4">
+          <details className="rounded-card bg-surface p-5">
             <summary className="min-h-8 cursor-pointer font-semibold">Why this session</summary>
             <ul className="mt-3 space-y-2">
               {[...s.rules, ...s.flags].map((r, i) => (
                 <li key={i} className="text-sm">
-                  <code className="mr-2 rounded bg-surface-2 px-1.5 py-0.5 text-xs font-semibold">
+                  <code className="mr-2 rounded-md bg-surface-3 px-1.5 py-0.5 text-xs font-semibold">
                     {r.id}
                   </code>
                   <span className="text-ink-2">{r.message}</span>
@@ -296,23 +409,13 @@ export function Today() {
               ))}
             </ul>
           </details>
-
-          <div className="mt-4 flex gap-2">
-            {s.sessionType !== 'rest' && (
-              <Button className="flex-1" onClick={() => void start()}>
-                Start session
-              </Button>
-            )}
-            <Button
-              variant="secondary"
-              className={s.sessionType === 'rest' ? 'flex-1' : ''}
-              onClick={() => navigate('/log?empty=1')}
-            >
-              Log something else
-            </Button>
-          </div>
         </section>
       )}
+
+      <RecoveryStrip />
+      <ReadinessCheck day={day} />
+      <NewReviewCard />
+      <Drafts />
     </div>
   );
 }
